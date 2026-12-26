@@ -550,7 +550,9 @@ class SessionViewModel(
     }
 
     fun openActivities() {
-        if (state.screen == Screen.CATALOG) state = state.copy(screen = Screen.ACTIVITIES)
+        if (state.screen == Screen.CATALOG && (state.registeredVisit || state.hasActivityDrafts)) {
+            state = state.copy(screen = Screen.ACTIVITIES)
+        }
     }
 
     fun resumeSleepLog(morning: LocalDate) {

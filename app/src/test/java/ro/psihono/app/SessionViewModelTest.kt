@@ -112,6 +112,16 @@ class SessionViewModelTest {
         assertEquals(Screen.LOCKED, model.state.screen)
     }
 
+    @Test
+    fun browsingTheCatalogAloneDoesNotOpenASessionOverview() {
+        val model = SessionViewModel()
+        model.openCatalog()
+        model.showAllTools()
+        model.openActivities()
+        assertEquals(Screen.CATALOG, model.state.screen)
+        assertTrue(model.state.allTools)
+    }
+
     private fun clientSession() = SessionViewModel().apply {
         startSession()
         showClient()

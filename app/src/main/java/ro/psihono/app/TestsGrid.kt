@@ -25,7 +25,7 @@ private val testModules = listOf(
     "Carduri metaforice", WorksheetKind.BOARD_ANALYSIS.label, WorksheetKind.GENOGRAM.label,
     "Relații și cuplu", "Doliu", "Fișe terapeutice",
     "Evaluare", "Plan de siguranță", "Evoluție",
-    "Filmotecă", "Exerciții audio", "Ședințe",
+    "Filmotecă", "Exerciții audio",
     WorksheetKind.OCD_CYCLE.label, WorksheetKind.ADDICTION_SUPPORT.label, WorksheetKind.BODY_CARE.label,
     WorksheetKind.FAMILY_RULES.label, WorksheetKind.PERFECTIONISM.label, WorksheetKind.PARTICIPATION.label
 )
@@ -40,7 +40,6 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
         put("Fișe terapeutice", session::openWorksheetList)
         put("Somn", session::openSleepLog)
         put("Reglare emoțională", session::openRegulation)
-        put("Ședințe", session::openActivities)
         put("Filmotecă") { session.openResources(ResourceView.FILMS) }
         if (state.followUp != null) put("Evoluție", session::openFollowUp)
     }
@@ -56,6 +55,9 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
             problem != null -> "Instrumente și resurse pentru această clasă"
             else -> "Alege clasa de probleme"
         })
+    if (state.registeredVisit || state.hasActivityDrafts) {
+        Action("Activitățile ședinței", session::openActivities, outlined = true)
+    }
     val columns = if (threeColumns) 3 else 2
     labels.chunked(columns).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -86,8 +88,6 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
     }
     if (state.allTools || problem != null) Action("Înapoi la clase", session::returnToClasses, outlined = true)
     else Action("Toate instrumentele", session::showAllTools, outlined = true)
-    if (state.registeredVisit) {
-        if (!state.allTools) Action("Activitățile ședinței", session::openActivities, outlined = true)
-        Action("Gata", session::requestReview)
-    } else Action("Înapoi", session::endSession, outlined = true)
+    if (state.registeredVisit) Action("Gata", session::requestReview)
+    else Action("Înapoi", session::endSession, outlined = true)
 }
