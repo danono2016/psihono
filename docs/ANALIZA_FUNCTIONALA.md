@@ -2,6 +2,8 @@
 **Versiune:** 0.1 · 26 decembrie 2026  
 **Stadiu:** analiză de produs, înaintea caietului de sarcini și a implementării.
 
+Aceasta este analiza inițială. Numele, fluxul nominal al ședinței și prioritățile propuse pentru produs sunt în [structura actuală](STRUCTURA_PRODUS.md).
+
 ## 1. Scop și metodă
 
 Psihono va fi o aplicație Android originală, în limba română, pentru psihoterapeuți, gândită în primul rând pentru lucru colaborativ în cabinet, pe tabletă. Nu este un chatbot autonom, un instrument de diagnostic automat sau o simplă colecție de fișe statice. Aplicația trebuie să ajute terapeutul să aleagă un instrument adecvat, să îl utilizeze cu clientul, să discute rezultatul și, când este necesar, să îl păstreze în dosarul local protejat.

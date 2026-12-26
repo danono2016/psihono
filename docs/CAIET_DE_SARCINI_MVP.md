@@ -1,5 +1,7 @@
 # Psihono — caiet de sarcini pentru primul prototip
 
+Acest document descrie prototipul inițial. [Structura actuală a produsului](STRUCTURA_PRODUS.md) descrie fluxul nominal Cabinet–Psihotest Studio și ordinea propusă pentru următoarele versiuni.
+
 Document de lucru. Detaliază [analiza funcțională](ANALIZA_FUNCTIONALA.md) pentru tableta indicată și propune criterii de acceptare. Specificația clinică și validarea pe dispozitiv urmează separat.
 
 ## Dispozitivul de referință

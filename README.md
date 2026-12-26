@@ -1,10 +1,11 @@
-# psihono
+# Psihotest Studio și Cabinet
 
 Aplicație Android în limba română pentru lucrul colaborativ în cabinet, pe tabletă.
 
-- [Analiza funcțională preliminară](docs/ANALIZA_FUNCTIONALA.md)
-- [Caiet de sarcini pentru primul prototip pe HONOR Pad X8b](docs/CAIET_DE_SARCINI_MVP.md)
+- [Structura produsului și ordinea propusă de dezvoltare](docs/STRUCTURA_PRODUS.md)
 - [Cabinet — registre profesionale, ședințe și notițe](docs/CABINET.md)
+- [Analiza funcțională inițială](docs/ANALIZA_FUNCTIONALA.md)
+- [Caietul de sarcini al prototipului instalat](docs/CAIET_DE_SARCINI_MVP.md)
 
 ## Primul prototip
 
