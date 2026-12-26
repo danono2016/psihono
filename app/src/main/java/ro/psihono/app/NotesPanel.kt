@@ -103,6 +103,7 @@ internal fun VisitPanel(state: SessionState, session: SessionViewModel, chooseBo
 
     visit.checkIn?.let { ContentCard { CheckInSummary(it, visit.observationDate()) } }
     visit.worksheets.forEach { answer -> ContentCard { WorksheetSummary(answer) } }
+    visit.sleepLogs.sortedByDescending(SleepLog::morning).forEach { log -> ContentCard { SleepSummary(log) } }
     visit.followUp?.let { followUp ->
         ContentCard {
             Heading("Evoluție · Pasul revizuit")

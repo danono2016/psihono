@@ -1,6 +1,7 @@
 package ro.psihono.app
 
 import android.net.Uri
+import android.os.SystemClock
 import android.security.keystore.UserNotAuthenticatedException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,8 +16,8 @@ import java.time.LocalDate
 import java.util.UUID
 
 enum class Screen {
-    HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, CATALOG, PREVIEW, CLIENT,
-    WORKSHEET_LIST, WORKSHEET, FOLLOW_UP, REVIEW, LOCKED
+    HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, SLEEP_HISTORY, CATALOG, PREVIEW, CLIENT,
+    WORKSHEET_LIST, WORKSHEET, FOLLOW_UP, SLEEP, REGULATION, REVIEW, LOCKED
 }
 
 enum class BackupMode { EXPORT, IMPORT }
@@ -44,6 +45,9 @@ data class SessionState(
     val activeWorksheet: WorksheetKind? = null,
     val sharedStep: String? = null,
     val followUp: StepFollowUp? = null,
+    val sleepMorning: LocalDate? = null,
+    val sleepLogs: Map<LocalDate, SleepLog> = emptyMap(),
+    val regulation: RegulationTimer = RegulationTimer(),
     val register: Register = Register(),
     val selectedClientId: String? = null,
     val registeredVisit: Boolean = false,
@@ -78,6 +82,7 @@ class SessionViewModel(
     private var recoveryKey: String? = null
     private var draft: CabinetNote? = null
     private var noteReturn = Screen.NOTES
+    private var sleepHistoryReturn = Screen.CABINET
     private var importUri: Uri? = null
 
     fun openNotes() {
@@ -94,8 +99,9 @@ class SessionViewModel(
         if (state.busy) return
         if (state.screen == Screen.VISIT && (state.pendingAttachment != null || importUri != null || state.selectedAttachment != null)) {
             clearBoya()
-        } else if (state.screen in setOf(Screen.NOTES, Screen.VISIT, Screen.PROGRESS)) {
-            state = state.copy(screen = Screen.CABINET, visitId = null, notice = null)
+        } else if (state.screen in setOf(Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY)) {
+            val destination = if (state.screen == Screen.SLEEP_HISTORY) sleepHistoryReturn else Screen.CABINET
+            state = state.copy(screen = destination, visitId = null, notice = null)
         }
     }
 
@@ -295,6 +301,13 @@ class SessionViewModel(
         }
     }
 
+    fun openSleepHistory() {
+        if (state.screen in setOf(Screen.CABINET, Screen.PROGRESS) && !state.busy && state.selectedClient != null) {
+            sleepHistoryReturn = state.screen
+            state = state.copy(screen = Screen.SLEEP_HISTORY, notice = null)
+        }
+    }
+
     fun prepareFollowUp(reference: StepReference) {
         if (state.screen != Screen.PROGRESS || state.busy) return
         val client = state.selectedClient ?: return
@@ -309,14 +322,16 @@ class SessionViewModel(
     }
 
     fun finishRegisteredVisit(
-        saveCheckIn: Boolean, saveWorksheets: Set<WorksheetKind> = emptySet(), saveFollowUp: Boolean = false
+        saveCheckIn: Boolean, saveWorksheets: Set<WorksheetKind> = emptySet(), saveFollowUp: Boolean = false,
+        saveSleepMornings: Set<LocalDate> = emptySet()
     ) {
         if (state.screen != Screen.REVIEW || state.busy) return
         val visit = activeVisit ?: return
         val entry = visit.copy(
             checkIn = state.checkIn.takeIf { saveCheckIn && it.hasAnswers }?.withObservationDate(LocalDate.now()),
             worksheets = state.worksheets.values.filter { it.kind in saveWorksheets && it.valid() },
-            followUp = state.followUp?.takeIf { saveFollowUp && it.valid() }
+            followUp = state.followUp?.takeIf { saveFollowUp && it.valid() },
+            sleepLogs = state.sleepLogs.values.filter { it.morning in saveSleepMornings && it.valid() }
         )
         accessRegister(Screen.REVIEW, change = { current ->
             require(current.clients.any { it.id == entry.clientId })
@@ -373,6 +388,45 @@ class SessionViewModel(
         if (state.screen == Screen.CATALOG && state.followUp != null) state = state.copy(screen = Screen.FOLLOW_UP)
     }
 
+    fun openSleepLog() {
+        if (state.screen == Screen.CATALOG) {
+            state = state.copy(screen = Screen.SLEEP, sleepMorning = state.sleepMorning ?: LocalDate.now(), demo = !state.registeredVisit)
+        }
+    }
+
+    fun chooseSleepMorning(date: LocalDate) {
+        if (state.screen == Screen.SLEEP) state = state.copy(sleepMorning = date)
+    }
+
+    fun editSleepLog(log: SleepLog) {
+        if (state.screen != Screen.SLEEP || state.sleepMorning != log.morning) return
+        val updated = when {
+            !log.hasContent -> state.sleepLogs - log.morning
+            log.valid() -> state.sleepLogs + (log.morning to log)
+            else -> return
+        }
+        state = state.copy(sleepLogs = updated)
+    }
+
+    fun openRegulation() {
+        if (state.screen == Screen.CATALOG) state = state.copy(screen = Screen.REGULATION)
+    }
+
+    fun configureRegulation(exercise: RegulationExercise, seconds: Int) {
+        if (state.screen != Screen.REGULATION || state.regulation.runningSince != null || seconds !in setOf(60, 120, 180)) return
+        state = state.copy(regulation = RegulationTimer(exercise, seconds))
+    }
+
+    fun startRegulation() {
+        if (state.screen == Screen.REGULATION) state = state.copy(regulation = state.regulation.start(SystemClock.elapsedRealtime()))
+    }
+
+    fun pauseRegulation() {
+        if (state.screen == Screen.REGULATION && state.regulation.runningSince != null) {
+            state = state.copy(regulation = state.regulation.pause(SystemClock.elapsedRealtime()))
+        }
+    }
+
     fun editFollowUp(rating: Int?, reflection: String) {
         val followUp = state.followUp ?: return
         if (state.screen != Screen.FOLLOW_UP || (rating != null && rating !in 0..10) || reflection.length > WorksheetAnswer.MAX_TEXT) return
@@ -380,7 +434,8 @@ class SessionViewModel(
     }
 
     fun returnToTests() {
-        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP)) {
+        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION)) {
+            pauseRegulation()
             state = state.copy(screen = Screen.CATALOG)
         }
     }
@@ -421,8 +476,9 @@ class SessionViewModel(
     }
 
     fun requestReview() {
-        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP) ||
+        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION) ||
             (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST) && state.registeredVisit)) {
+            pauseRegulation()
             protect(Screen.REVIEW)
         }
     }
@@ -434,10 +490,16 @@ class SessionViewModel(
                 saveNote()
                 protect(Screen.NOTE)
             }
-            Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.PREVIEW, Screen.CLIENT,
-            Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.REVIEW -> protect(state.screen)
+            Screen.REGULATION -> {
+                pauseRegulation()
+                if (state.registeredVisit || state.checkIn.hasAnswers || state.worksheets.isNotEmpty() || state.sleepLogs.isNotEmpty()) {
+                    protect(Screen.REGULATION)
+                }
+            }
+            Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
+            Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG, Screen.WORKSHEET_LIST -> {
-                if (state.registeredVisit || state.worksheets.isNotEmpty() || state.checkIn.hasAnswers) protect(state.screen)
+                if (state.registeredVisit || state.worksheets.isNotEmpty() || state.checkIn.hasAnswers || state.sleepLogs.isNotEmpty()) protect(state.screen)
             }
             Screen.LOCKED -> if (state.busy) protect(checkNotNull(protectedScreen))
             Screen.HOME -> Unit
@@ -555,6 +617,6 @@ class SessionViewModel(
 
     private companion object {
         val registerLock = Any()
-        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS)
+        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY)
     }
 }

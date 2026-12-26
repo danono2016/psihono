@@ -33,7 +33,10 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
     val actions = buildMap<String, () -> Unit> {
         put("Emoții", session::openCheckIn)
         put("Cogniții") { session.openWorksheet(WorksheetKind.COGNITIONS) }
+        put("Valori personale") { session.openWorksheet(WorksheetKind.VALUES) }
         put("Fișe terapeutice", session::openWorksheetList)
+        put("Somn", session::openSleepLog)
+        put("Reglare emoțională", session::openRegulation)
         if (state.followUp != null) put("Evoluție", session::openFollowUp)
     }
     PageTitle(stringResource(R.string.tests_module), "Instrumentar psihoterapeutic")

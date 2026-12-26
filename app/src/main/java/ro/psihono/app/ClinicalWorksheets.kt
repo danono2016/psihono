@@ -7,7 +7,9 @@ enum class WorksheetKind(val label: String, val prompts: List<String>, val stepI
         "Ce pas mic ai putea încerca?", "Când ai vrea să îl încerci?", "Ce te-ar putea ajuta?"), stepIndex = 1),
     PROBLEM_SOLVING("Rezolvarea de probleme", listOf("Ce problemă vrei să abordezi?",
         "Ce opțiuni ai?", "Ce avantaje și dificultăți vezi la opțiunile tale?",
-        "Cu ce pas vrei să începi?", "Când revizuiți ce s-a întâmplat?"), stepIndex = 3)
+        "Cu ce pas vrei să începi?", "Când revizuiți ce s-a întâmplat?"), stepIndex = 3),
+    VALUES("Valori personale", listOf("Ce contează pentru tine în situația asta?",
+        "Cum ai vrea să se vadă asta în ceea ce faci?", "Ce pas mic alegi?", "Când vrei să îl încerci?"), stepIndex = 2)
 }
 
 data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" }) {

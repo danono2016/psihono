@@ -33,7 +33,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val romanian = Locale.forLanguageTag("ro-RO")
-private val romanianDate = DateTimeFormatter.ofPattern("d MMMM uuuu", romanian)
+internal val romanianDate = DateTimeFormatter.ofPattern("d MMMM uuuu", romanian)
 
 internal fun SessionEntry.observationDate(): LocalDate = checkIn?.observedOn
     ?: Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -49,8 +49,8 @@ internal fun CheckIn.summaryText(date: LocalDate): String {
     return "Pe ${romanianDate.format(date)} $chosen. $rating"
 }
 
-private enum class ObservationPeriod(val label: String, val days: Long?) {
-    MONTH("Ultimele 30 de zile", 30), QUARTER("Ultimele 90 de zile", 90), ALL("Toate datele", null);
+internal enum class ObservationPeriod(val label: String, val days: Long?) {
+    WEEK("Ultimele 7 zile", 7), MONTH("Ultimele 30 de zile", 30), QUARTER("Ultimele 90 de zile", 90), ALL("Toate datele", null);
 
     fun includes(date: LocalDate, today: LocalDate): Boolean {
         val duration = days ?: return true
@@ -58,7 +58,6 @@ private enum class ObservationPeriod(val label: String, val days: Long?) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EmotionalHistory(register: Register, clientId: String) {
     var period by remember(clientId) { mutableStateOf(ObservationPeriod.MONTH) }
@@ -68,15 +67,21 @@ internal fun EmotionalHistory(register: Register, clientId: String) {
             .sortedByDescending { it.observationDate() }
     }
     Heading("Istoricul emoțiilor")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ObservationPeriod.entries.forEach { option ->
-            FilterChip(selected = period == option, onClick = { period = option }, label = { Text(option.label) })
-        }
-    }
+    PeriodChoices(listOf(ObservationPeriod.MONTH, ObservationPeriod.QUARTER, ObservationPeriod.ALL), period) { period = it }
     if (observations.isEmpty()) Text("Niciun rezumat emoțional în perioada aleasă.")
     observations.forEach { entry ->
         val response = entry.checkIn ?: return@forEach
         ContentCard { CheckInSummary(response, entry.observationDate()) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PeriodChoices(choices: List<ObservationPeriod>, period: ObservationPeriod, choose: (ObservationPeriod) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        choices.forEach { option ->
+            FilterChip(selected = period == option, onClick = { choose(option) }, label = { Text(option.label) })
+        }
     }
 }
 
@@ -92,10 +97,13 @@ internal fun CheckInSummary(checkIn: CheckIn, date: LocalDate) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CheckInDateField(date: LocalDate, setDate: (LocalDate) -> Unit, enabled: Boolean = true) {
+internal fun ObservationDateField(
+    date: LocalDate, setDate: (LocalDate) -> Unit, enabled: Boolean = true,
+    label: String = "Data observației", pickerTitle: String = "Alege data observației"
+) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Data observației · ${romanianDate.format(date)}", modifier = Modifier.weight(1f))
+        Text("$label · ${romanianDate.format(date)}", modifier = Modifier.weight(1f))
         Action("Schimbă data", { open = true }, outlined = true, enabled = enabled)
     }
     if (open) {
@@ -113,7 +121,7 @@ internal fun CheckInDateField(date: LocalDate, setDate: (LocalDate) -> Unit, ena
             }) {
                 DatePicker(
                     state = picker,
-                    title = { Text("Alege data observației", Modifier.padding(start = 24.dp, top = 16.dp)) },
+                    title = { Text(pickerTitle, Modifier.padding(start = 24.dp, top = 16.dp)) },
                     headline = {
                         val selected = picker.selectedDateMillis?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() }
                         Text(selected?.let(romanianDate::format) ?: "Alege o zi",

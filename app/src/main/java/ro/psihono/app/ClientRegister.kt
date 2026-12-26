@@ -10,6 +10,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.security.KeyStore
 import java.time.LocalDate
+import java.time.LocalTime
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -23,7 +24,8 @@ data class SessionEntry(
     val startedAt: Long,
     val checkIn: CheckIn? = null,
     val worksheets: List<WorksheetAnswer> = emptyList(),
-    val followUp: StepFollowUp? = null
+    val followUp: StepFollowUp? = null,
+    val sleepLogs: List<SleepLog> = emptyList()
 )
 
 data class Register(
@@ -168,6 +170,13 @@ internal object RegisterCodec {
                             .put("kind", followUp.step.kind.name).put("rating", followUp.rating)
                             .put("reflection", followUp.reflection))
                     }
+                    if (entry.sleepLogs.isNotEmpty()) put("sleepLogs", JSONArray().apply {
+                        entry.sleepLogs.forEach { log ->
+                            put(JSONObject().put("morning", log.morning.toString())
+                                .put("bedtime", log.bedtime?.toString()).put("finalWake", log.finalWake?.toString())
+                                .put("estimatedMinutes", log.estimatedMinutes).put("quality", log.quality))
+                        }
+                    })
                 })
             }
         })
@@ -234,7 +243,18 @@ internal object RegisterCodec {
                     if (saved.isNull("rating")) null else saved.getInt("rating"), saved.getString("reflection"))
                     .also { require(it.valid()) }
             }
-            SessionEntry(row.getString("id"), row.getString("clientId"), row.getLong("startedAt"), checkIn, worksheets, followUp).also {
+            val savedSleepLogs = row.optJSONArray("sleepLogs") ?: JSONArray()
+            val sleepLogs = List(savedSleepLogs.length()) { position ->
+                val saved = savedSleepLogs.getJSONObject(position)
+                SleepLog(LocalDate.parse(saved.getString("morning")),
+                    if (saved.isNull("bedtime")) null else LocalTime.parse(saved.getString("bedtime")),
+                    if (saved.isNull("finalWake")) null else LocalTime.parse(saved.getString("finalWake")),
+                    if (saved.isNull("estimatedMinutes")) null else saved.getInt("estimatedMinutes"),
+                    if (saved.isNull("quality")) null else saved.getInt("quality")).also { require(it.valid()) }
+            }
+            require(sleepLogs.map(SleepLog::morning).distinct().size == sleepLogs.size)
+            SessionEntry(row.getString("id"), row.getString("clientId"), row.getLong("startedAt"), checkIn, worksheets,
+                followUp, sleepLogs).also {
                 require(it.id.isNotBlank() && it.clientId in knownIds && it.startedAt > 0)
             }
         }

@@ -38,6 +38,9 @@ internal fun WorksheetPanel(state: SessionState, session: SessionViewModel) {
     val detail = if (state.demo) "Demonstrație. Folosește răspunsuri fictive."
         else "Completează ce îți este util. Poți lăsa câmpuri necompletate."
     PageTitle(kind.label, detail)
+    if (kind == WorksheetKind.VALUES) {
+        ValueSuggestions(answer.values.first()) { session.editWorksheet(kind, 0, it) }
+    }
     kind.prompts.forEachIndexed { index, prompt ->
         OutlinedTextField(
             value = answer.values[index],
@@ -45,6 +48,20 @@ internal fun WorksheetPanel(state: SessionState, session: SessionViewModel) {
             label = { Text(prompt) },
             modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4, keyboardOptions = nameKeyboard
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ValueSuggestions(value: String, choose: (String) -> Unit) {
+    ContentCard {
+        Heading("Idei de pornire")
+        Text("Poți alege un exemplu sau poți scrie ce contează pentru tine.")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("Grijă", "Curaj", "Autonomie", "Loialitate", "Curiozitate", "Respect").forEach { example ->
+                FilterChip(selected = value == example, onClick = { choose(example) }, label = { Text(example) })
+            }
+        }
     }
 }
 
@@ -84,7 +101,8 @@ internal fun ProgressPanel(state: SessionState, session: SessionViewModel) {
     val client = state.selectedClient ?: return
     val steps = remember(state.register, client.id) { state.register.plannedSteps(client.id) }
     PageTitle("Evoluție", client.name)
-    if (steps.isEmpty()) Text("Pașii salvați în fișele de activare sau de rezolvare de probleme apar aici.")
+    Action("Jurnal de somn", session::openSleepHistory, outlined = true)
+    if (steps.isEmpty()) Text("Pașii conveniți și salvați în fișe apar aici.")
     steps.forEach { step ->
         ContentCard {
             Heading(step.text)

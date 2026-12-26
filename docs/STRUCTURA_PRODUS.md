@@ -55,6 +55,13 @@ Fișele cu text, selecții și scale folosesc aceleași componente. Tablă, hart
 
 Fișele și scala personală de progres sunt pentru discuție. Integrarea instrumentelor standardizate în română are propria etapă de verificare. Rezultatele salvate intră în backupul Cabinetului împreună cu legătura lor la ședință.
 
+### Reglare emoțională, Valori și Somn
+
+- **Reglare emoțională** oferă o pauză temporizată de 1–3 minute cu respirație în ritmul propriu sau orientare în jur. Cronometrul poate fi pus pe pauză sau oprit și se pune automat pe pauză când aplicația trece în fundal. Ghidul păstrează respirația confortabilă și opțională. [NHS](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/)
+- **Valori personale** propune câteva exemple și câmpuri pentru o valoare personală, felul în care s-ar putea vedea într-o situație și un pas concret. Alegerea unei valori și formularea unui pas sunt două lucruri distincte. Un pas salvat poate fi revizuit la o ședință ulterioară prin **Evoluție**. [Reper din auditul instrumentelor](AUDIT_INSTRUMENTE.md#cele-18-plăci)
+- **Somn** permite completarea mai multor dimineți într-o ședință, cu ora culcării, ora ultimei treziri, durata estimată și calitatea percepută. Câmpurile sunt opționale. Intervalul culcare–trezire este calculat după ceas, inclusiv peste miezul nopții. Durata somnului se notează separat, ca estimare proprie. În **Reflecție**, psihologul alege ce dimineți păstrează. [Consensus Sleep Diary](https://pubmed.ncbi.nlm.nih.gov/22294820/)
+- **Cabinet → client → Evoluție → Jurnal de somn** afișează diminețile pe 7, 30 sau 90 de zile și pe întreaga perioadă. Dacă o dimineață apare în mai multe ședințe, jurnalul afișează cea mai recentă notare, iar istoricul fiecărei ședințe își păstrează intrarea. Media folosește numai duratele raportate, inclusiv valoarea zero dacă a fost introdusă explicit. Jurnalul este un suport de discuție.
+
 ## 5. Ce date leagă modulele
 
 - **Client** are un identificator intern stabil. Numele sau alte date se pot actualiza fără a pierde istoricul. Legăturile dintre clienți, ședințe și documente folosesc identificatorul intern.

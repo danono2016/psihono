@@ -13,9 +13,11 @@ class ClinicalWorksheetsTest {
         val cognition = WorksheetAnswer(WorksheetKind.COGNITIONS).withValue(0, "Context de probă")
         val withoutStep = WorksheetAnswer(WorksheetKind.ACTIVATION).withValue(0, "Activitate de probă")
         val withStep = withoutStep.withValue(1, "Un pas convenit")
+        val values = WorksheetAnswer(WorksheetKind.VALUES).withValue(0, "Grijă").withValue(2, "Un gest de grijă")
         assertNull(cognition.plannedStep)
         assertNull(withoutStep.plannedStep)
         assertEquals("Un pas convenit", withStep.plannedStep)
+        assertEquals("Un gest de grijă", values.plannedStep)
         assertTrue(withStep.valid())
     }
 

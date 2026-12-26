@@ -67,11 +67,11 @@ fun PsihonoApp(
     BackHandler(enabled = state.screen != Screen.HOME) {
         when (state.screen) {
             Screen.CLIENT -> session.requestReview()
-            Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP -> session.returnToTests()
+            Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION -> session.returnToTests()
             Screen.CATALOG -> if (state.registeredVisit) session.requestReview() else session.endSession()
             Screen.BACKUP -> session.returnFromBackup()
             Screen.NOTE -> session.saveNote(close = true)
-            Screen.NOTES, Screen.VISIT, Screen.PROGRESS -> session.returnToCabinet()
+            Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY -> session.returnToCabinet()
             Screen.LOCKED -> Unit
             else -> session.endSession()
         }
@@ -99,6 +99,7 @@ fun PsihonoApp(
                                     Screen.NOTE -> NoteEditor(state, session)
                                     Screen.VISIT -> VisitPanel(state, session, chooseBoya)
                                     Screen.PROGRESS -> ProgressPanel(state, session)
+                                    Screen.SLEEP_HISTORY -> SleepHistoryPanel(state, session)
                                     Screen.CATALOG -> TestsGrid(threeColumns, state, session)
                                     Screen.PREVIEW -> {
                                         val detail = if (state.registeredVisit) "Deschide modulul Teste înainte să predai tableta."
@@ -118,11 +119,13 @@ fun PsihonoApp(
                                     Screen.WORKSHEET_LIST -> WorksheetList(session)
                                     Screen.WORKSHEET -> WorksheetPanel(state, session)
                                     Screen.FOLLOW_UP -> FollowUpPanel(state, session)
+                                    Screen.SLEEP -> SleepLogPanel(state, session)
+                                    Screen.REGULATION -> RegulationPanel(state.regulation, session)
                                     Screen.REVIEW -> Review(state, session)
                                     Screen.LOCKED -> Locked(state, canAuthenticate, authenticate, session::endSession)
                                 }
                             }
-                            if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP)) {
+                            if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION)) {
                                 ClientActions(state, session, margin)
                             }
                         }
@@ -191,7 +194,7 @@ private fun CheckInScreen(state: SessionState, session: SessionViewModel) {
         }, label = { Text("Ce se întâmplă acum? Opțional") }, modifier = Modifier.fillMaxWidth(),
             maxLines = 4, keyboardOptions = nameKeyboard)
     }
-    CheckInDateField(state.checkIn.observedOn ?: LocalDate.now(), session::setCheckInDate)
+    ObservationDateField(state.checkIn.observedOn ?: LocalDate.now(), session::setCheckInDate)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -217,11 +220,12 @@ private fun Review(state: SessionState, session: SessionViewModel) {
     var includeAnswers by remember { mutableStateOf(false) }
     var includeWorksheets by remember { mutableStateOf(emptySet<WorksheetKind>()) }
     var includeFollowUp by remember { mutableStateOf(false) }
+    var includeSleep by remember { mutableStateOf(emptySet<LocalDate>()) }
     if (state.checkIn.hasAnswers) {
         ContentCard {
             val date = state.checkIn.observedOn ?: LocalDate.now()
             CheckInSummary(state.checkIn, date)
-            CheckInDateField(date, session::setCheckInDate, enabled = !state.busy)
+            ObservationDateField(date, session::setCheckInDate, enabled = !state.busy)
             if (state.registeredVisit) SaveResponse("Păstrează răspunsurile în istoricul ședinței", includeAnswers, !state.busy) {
                 includeAnswers = it
             }
@@ -243,10 +247,23 @@ private fun Review(state: SessionState, session: SessionViewModel) {
             SaveResponse("Păstrează revizuirea pasului", includeFollowUp, !state.busy) { includeFollowUp = it }
         }
     }
+    state.sleepLogs.values.sortedByDescending(SleepLog::morning).forEach { log ->
+        ContentCard {
+            SleepSummary(log)
+            if (state.registeredVisit) {
+                val label = "Păstrează somnul din ${romanianDate.format(log.morning)}"
+                SaveResponse(label, log.morning in includeSleep, !state.busy) {
+                    includeSleep = if (it) includeSleep + log.morning else includeSleep - log.morning
+                }
+            }
+        }
+    }
     if (state.registeredVisit) {
         state.notice?.let { Text(it) }
         if (state.busy) Text("Se salvează ședința…")
-        Action("Încheie și salvează ședința", { session.finishRegisteredVisit(includeAnswers, includeWorksheets, includeFollowUp) }, enabled = !state.busy)
+        Action("Încheie și salvează ședința", {
+            session.finishRegisteredVisit(includeAnswers, includeWorksheets, includeFollowUp, includeSleep)
+        }, enabled = !state.busy)
         Action("Renunță la această ședință", session::endSession, outlined = true, enabled = !state.busy)
     } else {
         Action("Încheie ședința și șterge răspunsurile", session::endSession)
