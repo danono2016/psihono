@@ -20,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-private val boardTitles = listOf("Situația", "Gânduri", "Emoții și senzații", "Reacții", "Resurse", "Pasul convenit")
+private val analysisTitles = listOf("Situația", "Gânduri", "Emoții primare", "Emoții secundare",
+    "Reacții interne · corp", "Reacții externe · comportamente", "Resurse")
+private val previousTitles = listOf("Situația", "Gânduri", "Emoții și senzații", "Reacții", "Resurse", "Pasul convenit")
 
 @Composable
 internal fun TherapeuticBoardEditor(answer: WorksheetAnswer, change: (Int, String) -> Unit) {
@@ -36,9 +38,16 @@ internal fun TherapeuticBoard(answer: WorksheetAnswer, change: ((Int, String) ->
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth >= 660.dp
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (change != null || answer.values[0].isNotBlank()) BoardCard(answer, 0, change)
-            BoardRow(answer, 1..3, wide, change)
-            BoardRow(answer, 4..5, wide, change)
+            if (answer.kind == WorksheetKind.BOARD) {
+                BoardRow(answer, 0..0, wide, null)
+                BoardRow(answer, 1..3, wide, null)
+                BoardRow(answer, 4..5, wide, null)
+            } else {
+                BoardRow(answer, 0..1, wide, change)
+                BoardRow(answer, 2..3, wide, change)
+                BoardRow(answer, 4..5, wide, change)
+                BoardRow(answer, 6..6, wide, change)
+            }
         }
     }
 }
@@ -61,20 +70,21 @@ private fun BoardRow(answer: WorksheetAnswer, indices: IntRange, wide: Boolean, 
 @Composable
 private fun BoardCard(answer: WorksheetAnswer, index: Int, change: ((Int, String) -> Unit)?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val title = if (answer.kind == WorksheetKind.BOARD) previousTitles[index] else analysisTitles[index]
     val isNextStep = index == answer.kind.stepIndex
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
         color = if (isNextStep) colors.secondaryContainer else colors.surface,
         border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.55f))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (change == null) {
-                Heading(boardTitles[index])
+                Heading(title)
                 Text(answer.values[index])
             } else {
                 OutlinedTextField(
                     value = answer.values[index],
                     onValueChange = { change(index, it.take(WorksheetAnswer.MAX_TEXT)) },
-                    label = { Text(boardTitles[index]) },
-                    placeholder = { Text(answer.kind.prompts[index]) },
+                    label = { Text(title) },
+                    supportingText = { Text(answer.kind.prompts[index]) },
                     modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5, keyboardOptions = nameKeyboard
                 )
             }

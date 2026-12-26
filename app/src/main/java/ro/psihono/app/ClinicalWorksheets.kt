@@ -46,7 +46,14 @@ enum class WorksheetKind(val label: String, val prompts: List<String>, val stepI
     BOARD("Tablă terapeutică", listOf("Ce situație punem pe tablă?",
         "Ce ți-a trecut prin minte atunci?", "Ce ai simțit, inclusiv în corp, dacă ai observat?",
         "Ce ai făcut sau ce ai simțit impulsul să faci?",
-        "Ce ți-a fost sau ți-ar putea fi de ajutor?", "Ce pas vreți să încercați și să revedeți?"), stepIndex = 5)
+        "Ce ți-a fost sau ți-ar putea fi de ajutor?", "Ce pas vreți să încercați și să revedeți?"), stepIndex = 5),
+    BOARD_ANALYSIS("Tablă terapeutică", listOf("Ce s-a întâmplat în situația analizată?",
+        "Ce ți-a trecut prin minte?",
+        "Ce ai simțit ca reacție directă la ce s-a întâmplat?",
+        "A apărut o altă emoție ca reacție la prima?",
+        "Ce ai observat în corp, de exemplu tensiune, căldură sau tremur?",
+        "Ce ai spus sau ce ai făcut?",
+        "Ce te-a ajutat în situația asta?"))
 }
 
 data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" }, val problem: ProblemClass? = null) {

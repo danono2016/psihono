@@ -10,7 +10,7 @@ import java.io.FileNotFoundException
 import java.util.UUID
 
 enum class ProblemClass(val label: String, val toolLabels: List<String>) {
-    ANXIETY("Anxietate și evitare", listOf("Emoții", "Cogniții", "Reglare emoțională", "Rezolvarea de probleme", WorksheetKind.BOARD.label)),
+    ANXIETY("Anxietate și evitare", listOf("Emoții", "Cogniții", "Reglare emoțională", "Rezolvarea de probleme", WorksheetKind.BOARD_ANALYSIS.label)),
     OCD("TOC și compulsii", listOf(WorksheetKind.OCD_CYCLE.label, "Emoții")),
     ADDICTIONS("Adicții", listOf(WorksheetKind.ADDICTION_SUPPORT.label, "Valori personale", "Rezolvarea de probleme")),
     DEPRESSION("Depresie și izolare", listOf("Activare comportamentală", "Emoții", "Somn", "Cogniții")),
@@ -21,10 +21,10 @@ enum class ProblemClass(val label: String, val toolLabels: List<String>) {
     GRIEF("Doliu și pierdere", listOf("Doliu", "Emoții", "Valori personale")),
     TRAUMA("Traumă și siguranță", listOf(WorksheetKind.TRAUMA_RESOURCES.label, "Emoții", "Reglare emoțională")),
     MEANING("Resurse și sens", listOf("Valori personale", "Activare comportamentală")),
-    REGULATION("Reglare emoțională și conflicte", listOf("Reglare emoțională", "Emoții", "Rezolvarea de probleme", WorksheetKind.BOARD.label)),
+    REGULATION("Reglare emoțională și conflicte", listOf("Reglare emoțională", "Emoții", "Rezolvarea de probleme", WorksheetKind.BOARD_ANALYSIS.label)),
     BODY("Imagine corporală și alimentație", listOf(WorksheetKind.BODY_CARE.label, "Emoții", "Valori personale")),
     INCLUSION("Relaționare și incluziune", listOf(WorksheetKind.PARTICIPATION.label, "Valori personale", "Rezolvarea de probleme")),
-    COGNITIVE("Distorsiuni cognitive", listOf("Cogniții", "Rezolvarea de probleme", "Emoții", WorksheetKind.BOARD.label));
+    COGNITIVE("Distorsiuni cognitive", listOf("Cogniții", "Rezolvarea de probleme", "Emoții", WorksheetKind.BOARD_ANALYSIS.label));
 
     companion object {
         fun fromLabel(label: String) = entries.firstOrNull { it.label == label }

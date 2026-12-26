@@ -103,7 +103,7 @@ class ClinicalWorksheetsTest {
     }
 
     @Test
-    fun boardRetainsItsClassAndOnlyTheAgreedStepAppearsInProgress() {
+    fun previousBoardKeepsItsAgreedStepInProgress() {
         val model = SessionViewModel()
         model.openCatalog()
         model.openProblem(ProblemClass.COGNITIVE)
@@ -120,5 +120,18 @@ class ClinicalWorksheetsTest {
         val register = Register(sessions = listOf(visit))
         val planned = PlannedStep(StepReference(visit.id, kind), "Pas convenit", visit.startedAt)
         assertEquals(listOf(planned), register.plannedSteps("client"))
+    }
+
+    @Test
+    fun analysisBoardKeepsFourDistinctResponsesAndDoesNotProduceAPlannedStep() {
+        val kind = WorksheetKind.BOARD_ANALYSIS
+        val answer = WorksheetAnswer(kind, problem = ProblemClass.COGNITIVE)
+            .withValue(2, "Teamă").withValue(3, "Rușine pentru teamă")
+            .withValue(4, "Tensiune în umeri").withValue(5, "Am tăcut")
+            .withValue(6, "Sprijinul unui coleg")
+        val visit = SessionEntry("analysis", "client", 100, worksheets = listOf(answer))
+        assertTrue(answer.valid())
+        assertEquals(listOf("Teamă", "Rușine pentru teamă", "Tensiune în umeri", "Am tăcut"), answer.values.subList(2, 6))
+        assertTrue(Register(sessions = listOf(visit)).plannedSteps("client").isEmpty())
     }
 }

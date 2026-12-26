@@ -29,6 +29,8 @@ Versiunea `0.1.0-alpha14` adaugă importul local de TXT, transcrieri BOYA și h�
 
 Versiunea `0.1.0-alpha15` adaugă Tabla terapeutică pentru lucru împreună pe o situație, cu păstrare selectivă în ședință și revizuirea pasului convenit în Evoluție. [Clase și resurse](docs/CLASE_SI_RESURSE.md)
 
+Versiunea `0.1.0-alpha16` separă în Tabla terapeutică emoțiile primare și secundare, reacțiile interne și comportamentele observabile. [Clase și resurse](docs/CLASE_SI_RESURSE.md)
+
 Fluxul Cabinet–Teste folosește check-in-ul Emoții. Psihologul alege clientul, pornește activitatea, iar la final decide dacă păstrează răspunsurile în istoricul ședinței. O ședință neîncheiată rămâne temporară. Modul demonstrativ se deschide separat.
 
 Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Backupul portabil include și temele atribuite, jurnalele de somn, notițele, fișierele BOYA importate și fișele salvate cu revizuirile lor. [Importul BOYA și backupul](docs/CABINET.md)

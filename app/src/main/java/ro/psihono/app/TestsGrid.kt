@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 private val testModules = listOf(
     "Emoții", "Cogniții", "Valori personale",
     WorksheetKind.TRAUMA_RESOURCES.label, "Reglare emoțională", "Somn",
-    "Carduri metaforice", WorksheetKind.BOARD.label, "Genograme",
+    "Carduri metaforice", WorksheetKind.BOARD_ANALYSIS.label, "Genograme",
     "Relații și cuplu", "Doliu", "Fișe terapeutice",
     "Evaluare", "Plan de siguranță", "Evoluție",
     "Filmotecă", "Exerciții audio", "Ședințe",
@@ -34,7 +34,9 @@ private val testModules = listOf(
 internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: SessionViewModel) {
     val actions = buildMap<String, () -> Unit> {
         put("Emoții", session::openCheckIn)
-        WorksheetKind.entries.forEach { kind -> put(kind.label) { session.openWorksheet(kind) } }
+        WorksheetKind.entries.filter { it != WorksheetKind.BOARD }.forEach { kind ->
+            put(kind.label) { session.openWorksheet(kind) }
+        }
         put("Fișe terapeutice", session::openWorksheetList)
         put("Somn", session::openSleepLog)
         put("Reglare emoțională", session::openRegulation)
