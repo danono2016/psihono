@@ -4,6 +4,7 @@ Aplicație Android în limba română pentru lucrul colaborativ în cabinet, pe 
 
 - [Analiza funcțională preliminară](docs/ANALIZA_FUNCTIONALA.md)
 - [Caiet de sarcini pentru primul prototip pe HONOR Pad X8b](docs/CAIET_DE_SARCINI_MVP.md)
+- [Cabinet — registre profesionale, ședințe și notițe](docs/CABINET.md)
 
 ## Primul prototip
 

@@ -1,0 +1,32 @@
+# Cabinet în Psihotest Studio
+
+## Fluxul pe tabletă
+
+- **Cabinet** este spațiul protejat al psihologului. Lista de clienți oferă căutare după nume și acces la istoricul cronologic al ședințelor. Registrele profesionale au propriile liste și exporturi.
+- **Psihotest Studio** este interfața clientului. Psihologul pregătește ședința din Cabinet și predă tableta cu grila de exerciții deschisă. Revenirea în Cabinet cere deblocare. Grila urmează [conceptul vizual](design/concept.png).
+
+## Evidența profesională pentru practica independentă
+
+Articolele 2–4 din Hotărârea nr. 3/2013 reglementează registrele profesionale și formatul lor. Articolul 3, în forma modificată prin Hotărârea nr. 11/2019, prevede înscrierea activităților de consiliere și psihoterapie în registre, cu excepția prevăzută pentru psihologii clinicieni angajați în sistemul public de sănătate. [Hotărârea nr. 3/2013](https://www.legistm.ro/legislatie/acte-normative/HOTARARE-3-27-09-2013) · [Hotărârea nr. 11/2019](https://www.rauflorin.ro/legislatie/new/H_COPSI_11.2019.pdf)
+
+| Model publicat de Colegiu | Date de acoperit în Cabinet |
+| --- | --- |
+| [Registrul actelor profesionale](https://copsi.ro/images/files/formulare/Registrul_de_evidenta_a_actelor_profesionale.pdf) | Număr de înregistrare, dată și oră, beneficiar, specialitate, actul profesional și concluzia sumară, datele timbrului și locul pentru semnătura beneficiarului. Modelul are o rubrică de identificare cu nume și CNP. Aplicabilitatea fiecărui câmp se stabilește pentru tipul de serviciu. |
+| [Registrul contractelor](https://copsi.ro/images/files/formulare/Registrul_de_evidenta_a_contractelor_de_prestari_servicii_psihologice.pdf) | Număr și dată de înregistrare, beneficiar, referința din evidența beneficiarului persoană juridică, obiectul pe scurt și data contractului, observații. |
+| [Registrul corespondenței](https://copsi.ro/images/files/formulare/Registrul_de_evidenta_a_corespondentei_profesionale.pdf) | Număr și dată, expeditor sau destinatar, referința documentului, obiectul și observațiile. |
+
+Registrul actelor profesionale se ține electronic și pe hârtie. Pentru tipărire, Cabinet trebuie să pregătească formatul A4 orizontal, numerotarea și organizarea anuală pe cărți conform art. 2 și 4. Numerotarea fizică și formalitățile de semnare și securizare se fac potrivit aceleiași hotărâri. [Articolele 2 și 4](https://www.legistm.ro/legislatie/acte-normative/HOTARARE-3-27-09-2013)
+
+## Idei și notițe
+
+- **Notiță nouă** deschide un editor cu titlu opțional, salvare automată și căutare în titlu și text. Ideile generale pot fi regăsite după dată sau etichetă, fără să fie nevoie de alegerea unui client.
+- **Adaugă transcriere** inserează textul pregătit de psiholog prin lipire sau import de fișier `.txt`. Pentru o conversație din cabinet, psihologul alege ședința și confirmă asocierea. Transcrierea rămâne accesibilă din istoricul ședinței, lângă observațiile și ideile sale, cu textul importat păstrat ca sursă și un spațiu editabil pentru sinteză și idei de lucru. Funcția se limitează la preluarea textului.
+- Transcrierile și notițele atașate ședințelor se păstrează în spațiul protejat, cu stocare locală criptată și copii de siguranță criptate care pot fi restaurate. Exportul registrelor cuprinde rubricile profesionale, iar includerea unei transcrieri într-un export cere o acțiune explicită.
+
+Punctul 39 din Codul deontologic cere permisiunea clientului sau a reprezentantului legal înainte de înregistrarea audio/video. Punctele 40–42 și art. 47 din normele de aplicare ale Legii nr. 213/2004 cer protejarea datelor profesionale și păstrarea în condiții de siguranță a materialelor enumerate, inclusiv însemnările și înregistrările, cel puțin 10 ani de la încheierea relației profesionale, dacă legea nu prevede mai mult. [Codul deontologic, secțiunea E](https://spital-obregia.ro/documents/2025/06/cod%20deontologic%20psihologi.pdf#page=11) · [Normele metodologice, art. 47](https://legis.medleg.ro/legislatie/2005-norma-legii-exercitarea)
+
+## Criterii de verificare
+
+- În modul client nu sunt vizibile identitatea, istoricul, notițele, transcrierile sau exporturile Cabinetului.
+- Testele pe HONOR folosesc clienți și conversații fictive. O transcriere în română trebuie să poată fi importată cu diacritice, regăsită în ședința corectă și păstrată la repornire. Restaurarea din backup se verifică înainte de introducerea datelor reale.
+- Fluxul de înregistrare în registre și exporturile se verifică sub forma de practică aplicabilă și se compară cu formularele Colegiului înainte de utilizare profesională.
