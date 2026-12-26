@@ -52,12 +52,18 @@ private val Palette = lightColorScheme(
 )
 
 @Composable
-fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate: () -> Unit) {
+fun PsihonoApp(
+    session: SessionViewModel,
+    canAuthenticate: Boolean,
+    authenticate: () -> Unit,
+    chooseBackup: (BackupMode) -> Unit
+) {
     val state = session.state
     BackHandler(enabled = state.screen != Screen.HOME) {
         when (state.screen) {
             Screen.CLIENT -> session.requestReview()
             Screen.CATALOG -> if (state.registeredVisit) session.requestReview() else session.endSession()
+            Screen.BACKUP -> session.returnFromBackup()
             Screen.LOCKED -> Unit
             else -> session.endSession()
         }
@@ -80,6 +86,7 @@ fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate
                                 when (state.screen) {
                                     Screen.HOME -> Home(session)
                                     Screen.CABINET -> Cabinet(state, session)
+                                    Screen.BACKUP -> BackupPanel(state, session, chooseBackup)
                                     Screen.CATALOG -> TestsGrid(threeColumns, state.registeredVisit, session)
                                     Screen.PREVIEW -> {
                                         val detail = if (state.registeredVisit) "Deschide modulul Teste înainte să predai tableta."

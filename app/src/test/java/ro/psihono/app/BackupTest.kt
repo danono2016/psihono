@@ -1,0 +1,65 @@
+package ro.psihono.app
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import javax.crypto.AEADBadTagException
+
+class BackupTest {
+    @Test
+    fun sameKeyRestoresBackupWhileSeparateExportsUseIndependentNonces() {
+        val key = BackupEnvelope.newRecoveryKey()
+        val plain = "Ședință fictivă · emoții".encodeToByteArray()
+        val first = BackupEnvelope.encode(plain, key)
+        val second = BackupEnvelope.encode(plain, key)
+
+        assertEquals(BackupEnvelope.KEY_LENGTH, key.length)
+        assertFalse(first.contentEquals(second))
+        assertArrayEquals(plain, BackupEnvelope.decode(first, key))
+        assertArrayEquals(plain, BackupEnvelope.decode(second, key))
+    }
+
+    @Test
+    fun rejectsWrongKeyAndDamagedOrUnknownBackup() {
+        val key = BackupEnvelope.newRecoveryKey()
+        val record = BackupEnvelope.encode(byteArrayOf(1, 2, 3), key)
+        assertThrows(AEADBadTagException::class.java) {
+            BackupEnvelope.decode(record, BackupEnvelope.newRecoveryKey())
+        }
+        val changed = record.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
+        assertThrows(AEADBadTagException::class.java) { BackupEnvelope.decode(changed, key) }
+        assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(record.copyOf(5), key) }
+        val unknownVersion = record.copyOf().apply { this[3] = 2 }
+        assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(unknownVersion, key) }
+    }
+
+    @Test
+    fun restorationPreservesExistingRowsAndCanBeRepeated() {
+        val current = Register(listOf(Client("first", "Client local")))
+        val visit = SessionEntry("visit", "other", 100, CheckIn(setOf(Emotion.CALM), 0))
+        val backup = Register(listOf(Client("other", "Client din copie")), listOf(visit))
+
+        val restored = current.withRestoredData(backup)
+
+        assertEquals(current.clients + backup.clients, restored.clients)
+        assertEquals(listOf(visit), restored.history("other"))
+        assertEquals(restored, restored.withRestoredData(backup))
+    }
+
+    @Test
+    fun restorationRejectsConflictingClientAndSessionRecords() {
+        val client = Client("id", "Client fictiv")
+        val visit = SessionEntry("visit", client.id, 100)
+        val current = Register(listOf(client), listOf(visit))
+
+        assertThrows(BackupConflict::class.java) {
+            current.withRestoredData(Register(listOf(client.copy(name = "Alt nume"))))
+        }
+        assertThrows(BackupConflict::class.java) {
+            current.withRestoredData(Register(listOf(client), listOf(visit.copy(startedAt = 101))))
+        }
+        assertEquals(listOf(visit), current.history(client.id))
+    }
+}

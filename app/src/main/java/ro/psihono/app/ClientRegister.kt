@@ -25,7 +25,23 @@ data class SessionEntry(
 
 data class Register(val clients: List<Client> = emptyList(), val sessions: List<SessionEntry> = emptyList()) {
     fun history(clientId: String) = sessions.filter { it.clientId == clientId }.sortedByDescending { it.startedAt }
+
+    fun withRestoredData(restored: Register) = Register(
+        mergeRows(clients, restored.clients, Client::id),
+        mergeRows(sessions, restored.sessions, SessionEntry::id)
+    )
+
+    private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
+        val merged = local.associateBy(id).toMutableMap()
+        restored.forEach { row ->
+            val existing = merged.putIfAbsent(id(row), row)
+            if (existing != null && existing != row) throw BackupConflict()
+        }
+        return merged.values.toList()
+    }
 }
+
+internal class BackupConflict : Exception()
 
 interface RegisterStorage {
     fun read(): Register
@@ -50,7 +66,7 @@ class ClientRegister(context: Context) : RegisterStorage {
         cipher.updateAAD(header)
         val plain = cipher.doFinal(encrypted, ivEnd, encrypted.size - ivEnd)
         return try {
-            decode(JSONObject(plain.decodeToString()))
+            RegisterCodec.decode(plain)
         } finally {
             plain.fill(0)
         }
@@ -75,7 +91,7 @@ class ClientRegister(context: Context) : RegisterStorage {
         cipher.init(Cipher.ENCRYPT_MODE, key)
         check(cipher.iv.size == IV_SIZE)
         cipher.updateAAD(header)
-        val plain = encode(register).toString().encodeToByteArray()
+        val plain = RegisterCodec.encode(register)
         val encrypted = try {
             cipher.doFinal(plain)
         } finally {
@@ -96,7 +112,23 @@ class ClientRegister(context: Context) : RegisterStorage {
     private fun existingKey(): SecretKey? = KeyStore.getInstance(PROVIDER).apply { load(null) }
         .getKey(ALIAS, null) as? SecretKey
 
-    private fun encode(register: Register) = JSONObject().apply {
+    companion object {
+        private const val PROVIDER = "AndroidKeyStore"
+        private const val ALIAS = "ro.psihono.app.client-register.v1"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val TAG_BITS = 128
+        private const val IV_SIZE = 12
+        private const val AUTH_SECONDS = 300
+        private val header = byteArrayOf(0x50, 0x54, 0x53, 1)
+    }
+}
+
+internal object RegisterCodec {
+    fun encode(register: Register): ByteArray = toJson(register).toString().encodeToByteArray()
+
+    fun decode(plain: ByteArray): Register = fromJson(JSONObject(plain.decodeToString(throwOnInvalidSequence = true)))
+
+    private fun toJson(register: Register) = JSONObject().apply {
         put("clients", JSONArray().apply {
             register.clients.forEach { client -> put(JSONObject().put("id", client.id).put("name", client.name)) }
         })
@@ -117,14 +149,17 @@ class ClientRegister(context: Context) : RegisterStorage {
         })
     }
 
-    private fun decode(json: JSONObject): Register {
+    private fun fromJson(json: JSONObject): Register {
         val clients = json.getJSONArray("clients")
         val sessions = json.getJSONArray("sessions")
         val people = List(clients.length()) { index ->
             val row = clients.getJSONObject(index)
-            Client(row.getString("id"), row.getString("name"))
+            Client(row.getString("id"), row.getString("name")).also {
+                require(it.id.isNotBlank() && it.name.isNotBlank() && it.name.length <= 120)
+            }
         }
         val knownIds = people.map { it.id }.toSet()
+        require(knownIds.size == people.size)
         val appointments = List(sessions.length()) { index ->
             val row = sessions.getJSONObject(index)
             val checkIn = row.optJSONObject("checkIn")?.let { saved ->
@@ -134,19 +169,10 @@ class ClientRegister(context: Context) : RegisterStorage {
                 CheckIn(List(emotions.length()) { Emotion.valueOf(emotions.getString(it)) }.toSet(), intensity)
             }
             SessionEntry(row.getString("id"), row.getString("clientId"), row.getLong("startedAt"), checkIn).also {
-                require(it.clientId in knownIds)
+                require(it.id.isNotBlank() && it.clientId in knownIds && it.startedAt > 0)
             }
         }
+        require(appointments.map { it.id }.distinct().size == appointments.size)
         return Register(people, appointments)
-    }
-
-    companion object {
-        private const val PROVIDER = "AndroidKeyStore"
-        private const val ALIAS = "ro.psihono.app.client-register.v1"
-        private const val TRANSFORMATION = "AES/GCM/NoPadding"
-        private const val TAG_BITS = 128
-        private const val IV_SIZE = 12
-        private const val AUTH_SECONDS = 300
-        private val header = byteArrayOf(0x50, 0x54, 0x53, 1)
     }
 }

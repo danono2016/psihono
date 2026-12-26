@@ -38,3 +38,11 @@ Punctul 39 din Codul deontologic cere permisiunea clientului sau a reprezentantu
 - În modul client nu sunt vizibile identitatea, istoricul, notițele, transcrierile sau exporturile Cabinetului.
 - Testele pe HONOR folosesc clienți și conversații fictive. O transcriere în română trebuie să poată fi importată cu diacritice, regăsită în ședința corectă și păstrată la repornire. Restaurarea din backup se verifică înainte de introducerea datelor reale.
 - Fluxul de înregistrare în registre și exporturile se verifică sub forma de practică aplicabilă și se compară cu formularele Colegiului înainte de utilizare profesională.
+
+## Backup și restaurare
+
+1. În **Cabinet → Backup și restaurare**, alege **Creează o copie criptată** și destinația fișierului. După întoarcerea din selectorul Android, deblochează Cabinetul dacă ți se cere.
+2. Salvează cheia de recuperare separat, de exemplu în managerul de parole. Apasă **Am păstrat cheia. Salvează copia**. Consideră copia gata după mesajul de confirmare a scrierii și verificării.
+3. Pe dispozitivul de destinație, configurează metoda de blocare a ecranului. Alege **Alege o copie de restaurat**, deschide fișierul, introdu cheia și confirmă. Datele noi se adaugă, intrările identice se recunosc, iar diferențele pentru același identificator opresc restaurarea completă, fără suprascriere.
+
+Fișierul din `0.1.0-alpha03` conține clienții și ședințele încheiate cu răspunsurile salvate. Cheia necesară restaurării este generată separat pentru fiecare copie și nu este înscrisă în fișier. Importul verifică cheia și integritatea datelor înainte să modifice registrul local. Limita în acest prototip este de 8 MiB per fișier. [Selectorul Android](https://developer.android.com/training/data-storage/shared/documents-files) · [AES-256-GCM în Android](https://developer.android.com/privacy-and-security/cryptography#choose-a-recommended-algorithm)

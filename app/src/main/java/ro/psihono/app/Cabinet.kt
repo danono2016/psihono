@@ -29,6 +29,7 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
     PageTitle("Cabinet", "Versiune de test. Folosește date fictive.")
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se salvează…")
+    Action("Backup și restaurare", session::openBackup, outlined = true, enabled = !state.busy)
     ContentCard {
         Heading("Clienți")
         OutlinedTextField(

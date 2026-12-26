@@ -1,5 +1,6 @@
 package ro.psihono.app
 
+import android.net.Uri
 import android.security.keystore.UserNotAuthenticatedException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +18,9 @@ enum class Emotion(val label: String) {
     ANGER("Furie"), SHAME("Rușine"), CONFUSION("Confuzie"), RELIEF("Ușurare")
 }
 
-enum class Screen { HOME, CABINET, CATALOG, PREVIEW, CLIENT, REVIEW, LOCKED }
+enum class Screen { HOME, CABINET, BACKUP, CATALOG, PREVIEW, CLIENT, REVIEW, LOCKED }
+
+enum class BackupMode { EXPORT, IMPORT }
 
 data class CheckIn(val emotions: Set<Emotion> = emptySet(), val intensity: Int? = null)
 
@@ -29,13 +32,17 @@ data class SessionState(
     val selectedClientId: String? = null,
     val registeredVisit: Boolean = false,
     val cabinetLocked: Boolean = false,
+    val backupMode: BackupMode? = null,
     val busy: Boolean = false,
     val notice: String? = null
 ) {
     val selectedClient get() = register.clients.firstOrNull { it.id == selectedClientId }
 }
 
-class SessionViewModel(private val storage: RegisterStorage? = null) : ViewModel() {
+class SessionViewModel(
+    private val storage: RegisterStorage? = null,
+    private val backup: CabinetBackup? = null
+) : ViewModel() {
     var state by mutableStateOf(SessionState())
         private set
 
@@ -44,6 +51,71 @@ class SessionViewModel(private val storage: RegisterStorage? = null) : ViewModel
     private var activeVisit: SessionEntry? = null
     private var accessGeneration = 0L
     private var foreground = true
+    private var backupUri: Uri? = null
+    private var recoveryKey: String? = null
+
+    val exportRecoveryKey: String?
+        get() = recoveryKey.takeIf { state.screen == Screen.BACKUP && state.backupMode == BackupMode.EXPORT }
+
+    fun openBackup() {
+        if (state.screen == Screen.CABINET && !state.busy) state = SessionState(screen = Screen.BACKUP)
+    }
+
+    fun backupDocumentSelected(mode: BackupMode, uri: Uri?) {
+        if (uri == null || state.busy) return
+        if (state.screen != Screen.BACKUP && protectedScreen != Screen.BACKUP) return
+        backupUri = uri
+        recoveryKey = if (mode == BackupMode.EXPORT) BackupEnvelope.newRecoveryKey() else null
+        state = state.copy(backupMode = mode, notice = null)
+    }
+
+    fun clearBackupDocument() {
+        if (state.screen != Screen.BACKUP || state.busy) return
+        backupUri = null
+        recoveryKey = null
+        state = state.copy(backupMode = null, notice = null)
+    }
+
+    fun returnFromBackup() {
+        if (state.screen != Screen.BACKUP || state.busy) return
+        clearBackupDocument()
+        accessRegister(Screen.CABINET) { register -> SessionState(screen = Screen.CABINET, register = register) }
+    }
+
+    fun runBackup(importKey: String? = null) {
+        val service = backup ?: return
+        val registerStorage = storage ?: return
+        val mode = state.backupMode ?: return
+        val uri = backupUri ?: return
+        val key = (if (mode == BackupMode.EXPORT) recoveryKey else importKey) ?: return
+        if (state.screen != Screen.BACKUP || state.busy || key.length != BackupEnvelope.KEY_LENGTH) return
+        withStorage(Screen.BACKUP, operation = {
+            when (mode) {
+                BackupMode.EXPORT -> {
+                    val register = synchronized(registerLock) { registerStorage.read() }
+                    service.write(uri, register, key)
+                    register
+                }
+                BackupMode.IMPORT -> {
+                    val imported = service.read(uri, key)
+                    synchronized(registerLock) {
+                        val local = registerStorage.read()
+                        local.withRestoredData(imported).also { merged ->
+                            if (merged != local) registerStorage.write(merged)
+                        }
+                    }
+                }
+            }
+        }) { register ->
+            backupUri = null
+            recoveryKey = null
+            val notice = when (mode) {
+                BackupMode.EXPORT -> "Copia criptată a fost salvată și verificată."
+                BackupMode.IMPORT -> "Restaurare terminată. Datele existente au fost păstrate."
+            }
+            SessionState(screen = Screen.CABINET, register = register, notice = notice)
+        }
+    }
 
     fun openCabinet() {
         if (state.screen == Screen.HOME) protect(Screen.CABINET)
@@ -140,7 +212,7 @@ class SessionViewModel(private val storage: RegisterStorage? = null) : ViewModel
     fun protectForBackground() {
         foreground = false
         when (state.screen) {
-            Screen.CABINET, Screen.PREVIEW, Screen.CLIENT, Screen.REVIEW -> protect(state.screen)
+            Screen.CABINET, Screen.BACKUP, Screen.PREVIEW, Screen.CLIENT, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG -> if (state.registeredVisit) protect(Screen.CATALOG)
             Screen.LOCKED -> if (state.busy) protect(checkNotNull(protectedScreen))
             Screen.HOME -> Unit
@@ -180,16 +252,24 @@ class SessionViewModel(private val storage: RegisterStorage? = null) : ViewModel
         protectedScreen = null
         authenticationPending = false
         activeVisit = null
+        backupUri = null
+        recoveryKey = null
         state = SessionState()
     }
 
     private fun protect(destination: Screen) {
         accessGeneration++
         protectedScreen = destination
+        val interruptedBackup = state.screen == Screen.BACKUP && state.busy
+        if (interruptedBackup) {
+            backupUri = null
+            recoveryKey = null
+        }
         state = state.copy(
             screen = Screen.LOCKED,
             register = Register(),
-            cabinetLocked = destination == Screen.CABINET,
+            cabinetLocked = destination == Screen.CABINET || destination == Screen.BACKUP,
+            backupMode = state.backupMode.takeUnless { interruptedBackup },
             busy = false,
             notice = null
         )
@@ -201,16 +281,21 @@ class SessionViewModel(private val storage: RegisterStorage? = null) : ViewModel
         onSuccess: (Register) -> SessionState
     ) {
         val registerStorage = storage ?: return
+        withStorage(retryScreen, operation = {
+            synchronized(registerLock) {
+                val current = registerStorage.read()
+                change?.invoke(current)?.also(registerStorage::write) ?: current
+            }
+        }, onSuccess = onSuccess)
+    }
+
+    private fun withStorage(retryScreen: Screen, operation: () -> Register, onSuccess: (Register) -> SessionState) {
         val request = accessGeneration
+        val backupMode = state.backupMode
         state = state.copy(busy = true, notice = null)
         viewModelScope.launch {
             try {
-                val register = withContext(Dispatchers.IO) {
-                    synchronized(registerStorage) {
-                        val current = registerStorage.read()
-                        change?.invoke(current)?.also(registerStorage::write) ?: current
-                    }
-                }
+                val register = withContext(Dispatchers.IO) { operation() }
                 if (request != accessGeneration) return@launch
                 if (foreground) state = onSuccess(register) else protect(retryScreen)
             } catch (failure: CancellationException) {
@@ -221,9 +306,19 @@ class SessionViewModel(private val storage: RegisterStorage? = null) : ViewModel
                     protect(retryScreen)
                     state = state.copy(notice = "Deblochează din nou pentru a continua.")
                 } else {
-                    state = state.copy(busy = false, notice = "Datele locale nu au putut fi accesate. Încearcă din nou.")
+                    val message = when {
+                        failure is BackupConflict -> "Copia și Cabinetul conțin versiuni diferite ale acelorași date. Restaurarea a fost oprită."
+                        backupMode == BackupMode.IMPORT -> "Restaurarea nu a reușit. Verifică fișierul și cheia de recuperare."
+                        backupMode == BackupMode.EXPORT -> "Copia nu a putut fi scrisă sau verificată. Încearcă din nou."
+                        else -> "Datele locale nu au putut fi accesate. Încearcă din nou."
+                    }
+                    state = state.copy(busy = false, notice = message)
                 }
             }
         }
+    }
+
+    private companion object {
+        val registerLock = Any()
     }
 }

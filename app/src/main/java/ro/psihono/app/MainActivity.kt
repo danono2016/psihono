@@ -15,19 +15,27 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 
 class MainActivity : ComponentActivity() {
     private val session by lazy {
-        val factory = viewModelFactory { initializer { SessionViewModel(ClientRegister(applicationContext)) } }
+        val factory = viewModelFactory {
+            initializer { SessionViewModel(ClientRegister(applicationContext), CabinetBackup(contentResolver)) }
+        }
         ViewModelProvider(this, factory)[SessionViewModel::class.java]
     }
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
     private val credentials = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         session.authenticationFinished(result.resultCode == Activity.RESULT_OK)
     }
+    private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
+        session.backupDocumentSelected(BackupMode.EXPORT, it)
+    }
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
+        session.backupDocumentSelected(BackupMode.IMPORT, it)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
-        setContent { PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential) }
+        setContent { PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup) }
     }
 
     override fun onStop() {
@@ -38,6 +46,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         session.resumeInForeground()
+    }
+
+    private fun chooseBackup(mode: BackupMode) {
+        when (mode) {
+            BackupMode.EXPORT -> createBackup.launch("Psiho-Studio-${java.time.LocalDate.now()}.psbackup")
+            BackupMode.IMPORT -> openBackup.launch(arrayOf("*/*"))
+        }
     }
 
     @Suppress("DEPRECATION")
