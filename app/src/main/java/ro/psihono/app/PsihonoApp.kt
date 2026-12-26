@@ -67,9 +67,12 @@ fun PsihonoApp(
     val state = session.state
     BackHandler(enabled = state.screen != Screen.HOME) {
         when (state.screen) {
-            Screen.CLIENT -> session.requestReview()
-            Screen.WORKSHEET -> if (state.activeWorksheet?.guidance != null) session.discardGuidedWorksheet() else session.returnToTests()
-            Screen.WORKSHEET_LIST, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION -> session.returnToTests()
+            Screen.CLIENT -> if (state.resumedFromActivities) session.returnToTests() else session.requestReview()
+            Screen.WORKSHEET -> {
+                if (state.activeWorksheet?.guidance != null && !state.resumedFromActivities) session.discardGuidedWorksheet()
+                else session.returnToTests()
+            }
+            Screen.ACTIVITIES, Screen.WORKSHEET_LIST, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION -> session.returnToTests()
             Screen.GUIDED_INTRO -> session.cancelGuidedWorksheet()
             Screen.RESOURCES -> session.returnFromResources()
             Screen.CATALOG -> when {
@@ -126,6 +129,7 @@ fun PsihonoApp(
                                         Action("Anulează", session::endSession, outlined = true)
                                     }
                                     Screen.CLIENT -> CheckInScreen(state, session)
+                                    Screen.ACTIVITIES -> SessionActivities(state, session)
                                     Screen.WORKSHEET_LIST -> WorksheetList(session)
                                     Screen.WORKSHEET -> WorksheetPanel(state, session)
                                     Screen.GUIDED_INTRO -> GuidedWorksheetIntro(state, session)
@@ -202,7 +206,11 @@ private fun ClientActions(state: SessionState, session: SessionViewModel, margin
             Action("Gata", session::requestReview)
             if (state.screen == Screen.WORKSHEET && state.activeWorksheet?.guidance != null) {
                 Action("Oprește și renunță la fișă", session::discardGuidedWorksheet, outlined = true)
-            } else if (state.registeredVisit || state.screen != Screen.CLIENT) {
+            }
+            if (state.resumedFromActivities) {
+                Action("Înapoi la activități", session::returnToTests, outlined = true)
+            } else if ((state.screen != Screen.WORKSHEET || state.activeWorksheet?.guidance == null) &&
+                (state.registeredVisit || state.screen != Screen.CLIENT)) {
                 Action("Înapoi la Teste", session::returnToTests, outlined = true)
             }
             if (state.screen == Screen.CLIENT) Action("Oprește activitatea", session::stopActivity, outlined = true)

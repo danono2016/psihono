@@ -40,6 +40,7 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
         put("Fișe terapeutice", session::openWorksheetList)
         put("Somn", session::openSleepLog)
         put("Reglare emoțională", session::openRegulation)
+        put("Ședințe", session::openActivities)
         put("Filmotecă") { session.openResources(ResourceView.FILMS) }
         if (state.followUp != null) put("Evoluție", session::openFollowUp)
     }
@@ -85,6 +86,8 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
     }
     if (state.allTools || problem != null) Action("Înapoi la clase", session::returnToClasses, outlined = true)
     else Action("Toate instrumentele", session::showAllTools, outlined = true)
-    if (state.registeredVisit) Action("Gata", session::requestReview)
-    else Action("Înapoi", session::endSession, outlined = true)
+    if (state.registeredVisit) {
+        if (!state.allTools) Action("Activitățile ședinței", session::openActivities, outlined = true)
+        Action("Gata", session::requestReview)
+    } else Action("Înapoi", session::endSession, outlined = true)
 }

@@ -85,6 +85,33 @@ class SessionViewModelTest {
         assertFalse(model.state.demo)
     }
 
+    @Test
+    fun activityOverviewCanResumeADraftWithoutLosingItsClassOrOtherAnswers() {
+        val model = clientSession()
+        model.setEmotionRating(Emotion.JOY, 4)
+        model.returnToTests()
+        model.openProblem(ProblemClass.COGNITIVE)
+        model.openWorksheet(WorksheetKind.COGNITIONS)
+        model.editWorksheet(WorksheetKind.COGNITIONS, 0, "Situație fictivă")
+        model.returnToTests()
+        model.openActivities()
+        assertTrue(model.state.hasActivityDrafts)
+        model.openWorksheet(WorksheetKind.COGNITIONS)
+        assertTrue(model.state.resumedFromActivities)
+        assertEquals(ProblemClass.COGNITIVE, model.state.problem)
+        model.editWorksheet(WorksheetKind.COGNITIONS, 1, "Gând adăugat")
+        model.returnToTests()
+        assertEquals(Screen.ACTIVITIES, model.state.screen)
+        model.openCheckIn()
+        assertEquals(4, model.state.checkIn.emotionRatings[Emotion.JOY])
+        model.stopActivity()
+        assertEquals(Screen.ACTIVITIES, model.state.screen)
+        assertFalse(model.state.checkIn.hasAnswers)
+        assertEquals("Gând adăugat", model.state.worksheets.getValue(WorksheetKind.COGNITIONS).values[1])
+        model.protectForBackground()
+        assertEquals(Screen.LOCKED, model.state.screen)
+    }
+
     private fun clientSession() = SessionViewModel().apply {
         startSession()
         showClient()

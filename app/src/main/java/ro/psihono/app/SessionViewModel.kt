@@ -17,7 +17,7 @@ import java.util.UUID
 
 enum class Screen {
     HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, SLEEP_HISTORY, CATALOG, PREVIEW, CLIENT,
-    WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, PROFESSIONAL_REGISTERS, REVIEW, LOCKED
+    ACTIVITIES, WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, PROFESSIONAL_REGISTERS, REVIEW, LOCKED
 }
 
 enum class BackupMode { EXPORT, IMPORT }
@@ -60,6 +60,7 @@ data class SessionState(
     val regulation: RegulationTimer = RegulationTimer(),
     val problem: ProblemClass? = null,
     val allTools: Boolean = false,
+    val resumedFromActivities: Boolean = false,
     val guidedLocked: Boolean = false,
     val resourceView: ResourceView = ResourceView.FILMS,
     val resourceTool: FilmTool? = null,
@@ -86,6 +87,8 @@ data class SessionState(
     val selectedClient get() = register.clients.firstOrNull { it.id == selectedClientId }
     val professionalExportReady get() = professionalExportFormat != null
     val attachmentOpen get() = pendingImportKind != null || pendingAttachment != null || selectedAttachment != null
+    val hasActivityDrafts get() = checkIn.hasAnswers || worksheets.values.any { it.hasContent } ||
+        sleepLogs.isNotEmpty() || followUp?.hasContent == true || regulation.leftMillis < regulation.durationSeconds * 1000L
 }
 
 class SessionViewModel(
@@ -538,8 +541,22 @@ class SessionViewModel(
     }
 
     fun openCheckIn() {
+        if (state.screen == Screen.ACTIVITIES && state.checkIn.hasAnswers) {
+            state = state.copy(screen = Screen.CLIENT, resumedFromActivities = true)
+            return
+        }
         if (state.screen != Screen.CATALOG) return
         if (state.registeredVisit) state = state.copy(screen = Screen.CLIENT) else startSession()
+    }
+
+    fun openActivities() {
+        if (state.screen == Screen.CATALOG) state = state.copy(screen = Screen.ACTIVITIES)
+    }
+
+    fun resumeSleepLog(morning: LocalDate) {
+        if (state.screen != Screen.ACTIVITIES || morning !in state.sleepLogs) return
+        state = state.copy(screen = Screen.SLEEP, sleepMorning = morning, resumedFromActivities = true,
+            demo = !state.registeredVisit)
     }
 
     fun openWorksheetList() {
@@ -547,7 +564,12 @@ class SessionViewModel(
     }
 
     fun openWorksheet(kind: WorksheetKind) {
-        if (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST)) {
+        if (state.screen == Screen.ACTIVITIES) {
+            val saved = state.worksheets[kind] ?: return
+            if (!saved.hasContent) return
+            state = state.copy(problem = saved.problem, allTools = saved.problem == null, resumedFromActivities = true)
+        }
+        if (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST, Screen.ACTIVITIES)) {
             state = state.copy(activeWorksheet = kind, demo = !state.registeredVisit)
             if (kind.guidance != null && state.registeredVisit) protect(Screen.GUIDED_INTRO)
             else state = state.copy(screen = Screen.WORKSHEET)
@@ -576,13 +598,15 @@ class SessionViewModel(
         if (state.screen != Screen.GUIDED_INTRO && !(state.screen == Screen.LOCKED && state.guidedLocked)) return
         protectedScreen = null
         authenticationPending = false
-        state = state.copy(screen = Screen.CATALOG, activeWorksheet = null, guidedLocked = false)
+        state = state.copy(screen = activityBackDestination(), activeWorksheet = null, guidedLocked = false,
+            resumedFromActivities = false)
     }
 
     fun discardGuidedWorksheet() {
         val kind = state.activeWorksheet ?: return
         if (state.screen == Screen.WORKSHEET && kind.guidance != null) {
-            state = state.copy(screen = Screen.CATALOG, worksheets = state.worksheets - kind, activeWorksheet = null)
+            state = state.copy(screen = activityBackDestination(), worksheets = state.worksheets - kind,
+                activeWorksheet = null, resumedFromActivities = false)
         }
     }
 
@@ -600,7 +624,9 @@ class SessionViewModel(
     }
 
     fun openFollowUp() {
-        if (state.screen == Screen.CATALOG && state.followUp != null) state = state.copy(screen = Screen.FOLLOW_UP)
+        if (state.screen in setOf(Screen.CATALOG, Screen.ACTIVITIES) && state.followUp != null) {
+            state = state.copy(screen = Screen.FOLLOW_UP, resumedFromActivities = state.screen == Screen.ACTIVITIES)
+        }
     }
 
     fun openSleepLog() {
@@ -624,7 +650,9 @@ class SessionViewModel(
     }
 
     fun openRegulation() {
-        if (state.screen == Screen.CATALOG) state = state.copy(screen = Screen.REGULATION)
+        if (state.screen in setOf(Screen.CATALOG, Screen.ACTIVITIES)) {
+            state = state.copy(screen = Screen.REGULATION, resumedFromActivities = state.screen == Screen.ACTIVITIES)
+        }
     }
 
     fun configureRegulation(exercise: RegulationExercise, seconds: Int) {
@@ -649,11 +677,14 @@ class SessionViewModel(
     }
 
     fun returnToTests() {
-        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION)) {
+        if (state.screen in setOf(Screen.ACTIVITIES, Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET,
+                Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION)) {
             pauseRegulation()
-            state = state.copy(screen = Screen.CATALOG)
+            state = state.copy(screen = activityBackDestination(), resumedFromActivities = false)
         }
     }
+
+    private fun activityBackDestination() = if (state.resumedFromActivities) Screen.ACTIVITIES else Screen.CATALOG
 
     fun openResources(view: ResourceView, tool: FilmTool? = null) {
         if (state.busy) return
@@ -735,8 +766,8 @@ class SessionViewModel(
     }
 
     fun stopActivity() {
-        if (state.registeredVisit && state.screen == Screen.CLIENT) {
-            state = state.copy(screen = Screen.CATALOG, checkIn = CheckIn())
+        if (state.screen == Screen.CLIENT && (state.registeredVisit || state.resumedFromActivities)) {
+            state = state.copy(screen = activityBackDestination(), checkIn = CheckIn(), resumedFromActivities = false)
         } else {
             endSession()
         }
@@ -772,7 +803,8 @@ class SessionViewModel(
 
     fun requestReview() {
         if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION) ||
-            (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST) && state.registeredVisit)) {
+            (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST) && state.registeredVisit) ||
+            (state.screen == Screen.ACTIVITIES && (state.registeredVisit || state.hasActivityDrafts))) {
             pauseRegulation()
             protect(Screen.REVIEW)
         }
@@ -794,8 +826,8 @@ class SessionViewModel(
             Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
             Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.GUIDED_INTRO, Screen.FOLLOW_UP, Screen.SLEEP,
             Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.REVIEW -> protect(state.screen)
-            Screen.CATALOG, Screen.WORKSHEET_LIST -> {
-                if (state.registeredVisit || state.worksheets.isNotEmpty() || state.checkIn.hasAnswers || state.sleepLogs.isNotEmpty()) protect(state.screen)
+            Screen.CATALOG, Screen.WORKSHEET_LIST, Screen.ACTIVITIES -> {
+                if (state.registeredVisit || state.hasActivityDrafts || state.worksheets.isNotEmpty()) protect(state.screen)
             }
             Screen.LOCKED -> if (state.busy) protect(checkNotNull(protectedScreen))
             Screen.HOME -> Unit
