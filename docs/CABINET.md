@@ -29,6 +29,8 @@ Psihologul înregistrează și transcrie în Boya OS, apoi folosește **Partajea
 
 Alegerea exportului local ține Cabinetul independent de contul BOYA și de sincronizarea cu servicii terțe. Boya OS poate procesa audio în cloud pentru funcții AI, inclusiv transcrierea. Fluxul de integrare se verifică pe un export fictiv de pe modelul folosit în cabinet. [Export și prelucrare în Boya OS](https://www.boyamic.com/support/faq/89) · [Ghidul BOYA Notra](https://boyaos.com/en-ie/products/boya-notra)
 
+Formatul de import ales este **TXT în UTF-8**. Exemplarul furnizat confirmă că BOYA exportă diacritice, etichete pentru doi vorbitori și marcaje de timp. Fiecare intervenție începe cu eticheta vorbitorului și timpul pe aceeași linie, urmate de text. Previzualizarea afișează intervențiile în ordinea exportului și păstrează timpul și eticheta fiecăreia. Etichetele BOYA rămân generice până când psihologul le atribuie explicit un rol. Versiunea originală se păstrează separat de textul editabil.
+
 Punctul 39 din Codul deontologic cere permisiunea clientului sau a reprezentantului legal înainte de înregistrarea audio/video. Punctele 40–42 și art. 47 din normele de aplicare ale Legii nr. 213/2004 cer protejarea datelor profesionale și păstrarea în condiții de siguranță a materialelor enumerate, inclusiv însemnările și înregistrările, cel puțin 10 ani de la încheierea relației profesionale, dacă legea nu prevede mai mult. [Codul deontologic, secțiunea E](https://spital-obregia.ro/documents/2025/06/cod%20deontologic%20psihologi.pdf#page=11) · [Normele metodologice, art. 47](https://legis.medleg.ro/legislatie/2005-norma-legii-exercitarea)
 
 ## Criterii de verificare
