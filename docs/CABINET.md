@@ -1,9 +1,9 @@
-# Cabinet în Psihotest Studio
+# Cabinet în Psiho Studio
 
 ## Fluxul pe tabletă
 
 - **Cabinet** este spațiul protejat al psihologului. Lista de clienți oferă căutare după nume și acces la istoricul cronologic al ședințelor. Registrele profesionale au propriile liste și exporturi.
-- **Psihotest Studio** este interfața clientului. Psihologul pregătește ședința din Cabinet și predă tableta cu grila de exerciții deschisă. Revenirea în Cabinet cere deblocare. Grila urmează [conceptul vizual](design/concept.png).
+- **Teste** este modulul pentru lucru cu clientul. Psihologul pregătește ședința din Cabinet și predă tableta cu grila de exerciții deschisă. Revenirea în Cabinet cere deblocare. Grila urmează [conceptul vizual](design/concept.png).
 
 ## Evidența profesională pentru practica independentă
 
@@ -25,7 +25,7 @@ Registrul actelor profesionale se ține electronic și pe hârtie. Pentru tipăr
 
 ### Integrarea BOYA Notra / Boya OS
 
-Psihologul înregistrează și transcrie în Boya OS, apoi folosește **Partajează → Psihotest Studio** când aplicația oferă partajare Android sau salvează exportul `.txt` și alege **Importă din BOYA** în Cabinet. După deblocare, vede o previzualizare, alege ședința și confirmă. Textul păstrează diacriticele și orice etichete de vorbitori prezente în export. Același fișier poate fi preluat de pe tabletă chiar dacă partajarea directă nu apare în Boya OS.
+Psihologul înregistrează și transcrie în Boya OS, apoi folosește **Partajează → Psiho Studio** când aplicația oferă partajare Android sau salvează exportul `.txt` și alege **Importă din BOYA** în Cabinet. După deblocare, vede o previzualizare, alege ședința și confirmă. Textul păstrează diacriticele și orice etichete de vorbitori prezente în export. Același fișier poate fi preluat de pe tabletă chiar dacă partajarea directă nu apare în Boya OS.
 
 Alegerea exportului local ține Cabinetul independent de contul BOYA și de sincronizarea cu servicii terțe. Boya OS poate procesa audio în cloud pentru funcții AI, inclusiv transcrierea. Fluxul de integrare se verifică pe un export fictiv de pe modelul folosit în cabinet. [Export și prelucrare în Boya OS](https://www.boyamic.com/support/faq/89) · [Ghidul BOYA Notra](https://boyaos.com/en-ie/products/boya-notra)
 

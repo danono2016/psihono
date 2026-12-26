@@ -30,6 +30,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -72,7 +73,7 @@ fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate
                             when (state.screen) {
                                 Screen.HOME -> Home(wide, session)
                                 Screen.CATALOG -> {
-                                    PageTitle("Instrumente", "Alege o activitate pentru ședință.")
+                                    PageTitle(stringResource(R.string.tests_module), "Alege o activitate pentru ședință.")
                                     CheckInCard(session::startSession, "Pregătește check-in-ul")
                                     Action("Înapoi", session::endSession, outlined = true)
                                 }
@@ -96,15 +97,16 @@ fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate
 
 @Composable
 private fun Home(wide: Boolean, session: SessionViewModel) {
-    PageTitle("Psihono", "Pregătește o activitate pentru ședință.")
+    PageTitle(stringResource(R.string.app_name), "Pregătește o activitate pentru ședință.")
+    val testsModule = stringResource(R.string.tests_module)
     if (wide) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             SessionCard(session, Modifier.weight(1f))
-            CheckInCard(session::openCatalog, "Vezi instrumentul", Modifier.weight(1f))
+            CheckInCard(session::openCatalog, testsModule, Modifier.weight(1f))
         }
     } else {
         SessionCard(session)
-        CheckInCard(session::openCatalog, "Vezi instrumentul")
+        CheckInCard(session::openCatalog, testsModule)
     }
     Action("Mod demonstrativ", session::startDemo, outlined = true)
 }

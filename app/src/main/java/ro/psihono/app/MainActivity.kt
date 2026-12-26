@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     private fun requestDeviceCredential() {
         val intent = keyguard.createConfirmDeviceCredentialIntent(
-            "Deblochează ședința Psihono", "Confirmă blocarea ecranului pentru a continua."
+            getString(R.string.unlock_session, getString(R.string.app_name)),
+            "Confirmă blocarea ecranului pentru a continua."
         ) ?: return
         if (!session.startAuthentication()) return
         try {

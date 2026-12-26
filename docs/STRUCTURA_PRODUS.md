@@ -1,12 +1,12 @@
-# Psihotest Studio și Cabinet
+# Psiho Studio
 
 Schiță de produs pentru aprobarea structurii și a ordinii de implementare. Dispozitivul de referință este tableta HONOR Pad X8b, cu 4 GB RAM fizic, ecran 1920 × 1200 și Android 16. Interfața și materialele sunt în română. Cabinetul și exercițiile locale funcționează offline. Înregistrarea și transcrierea în BOYA fac parte din fluxul extern controlat de psiholog.
 
-## 1. Cele două spații
+## 1. Modulele Teste și Cabinet
 
 **Cabinet** este spațiul protejat al psihologului. Ecranul de pornire oferă acces la clienți și ședințe, o notiță nouă și zona de lucru cu registrele. Numele clientului este vizibil aici când e necesar pentru a confirma asocierea.
 
-**Psihotest Studio** este spațiul de lucru cu clientul pe tabletă. Psihologul pornește o ședință asociată unui client și predă tableta cu grila de exerciții sau cu o activitate aleasă. Clientul vede doar materialul și răspunsurile sesiunii curente. „Gata” ascunde activitatea și oferă revenirea protejată la Cabinet. Demonstrațiile se deschid explicit și folosesc date fictive.
+**Teste** este modulul de lucru cu clientul pe tabletă. Include exerciții, fișe și instrumente de evaluare. Psihologul pornește o ședință asociată unui client și predă tableta cu grila de exerciții sau cu o activitate aleasă. Clientul vede doar materialul și răspunsurile sesiunii curente. „Gata” ascunde activitatea și oferă revenirea protejată la Cabinet. Demonstrațiile se deschid explicit și folosesc date fictive.
 
 ## 2. Harta Cabinetului
 
@@ -21,9 +21,9 @@ Schiță de produs pentru aprobarea structurii și a ordinii de implementare. Di
 | Bibliotecă | Instrumente, fișe, carduri, video și audio. Psihologul previzualizează ce va vedea clientul și gestionează fișierele locale. |
 | Setări și securitate | Datele profesionale folosite în registre, accesul, blocarea, copiile de siguranță, restaurarea, exporturile și verificarea spațiului disponibil. |
 
-## 3. Grila Psihotest Studio
+## 3. Grila modulului Teste
 
-Păstrăm titlul, subtitlul, cele trei coloane în portret și ordinea plăcilor din [conceptul vizual](design/concept.png). Pe ecran îngust sau cu text mărit, grila poate trece la două coloane. În peisaj, Cabinet poate afișa lista și detaliile alăturat. Disponibilitatea fiecărei plăci este vizibilă în buildurile de test, iar fiecare instrument se activează după ce trece proba etapei lui.
+Antetul folosește numele **Psiho Studio** și eticheta **Teste**. Păstrăm subtitlul „Instrumentar psihoterapeutic”, cele trei coloane în portret și ordinea plăcilor din [conceptul vizual](design/concept.png). Pe ecran îngust sau cu text mărit, grila poate trece la două coloane. În peisaj, Cabinet poate afișa lista și detaliile alăturat. Disponibilitatea fiecărei plăci este vizibilă în buildurile de test, iar fiecare instrument se activează după ce trece proba etapei lui.
 
 | Coloană 1 | Coloană 2 | Coloană 3 |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Fișele cu text, selecții și scale folosesc aceleași componente. Tablă, hart
 
 | Etapă | Construim | Considerăm etapa terminată când |
 | --- | --- | --- |
-| 1. Structura pe HONOR | Navigație Cabinet–Studio, grila după concept, blocare locală, flux demonstrativ și check-in existent. | Pe tabletă putem porni un exercițiu, preda tableta și reveni prin autentificare. Rotația, fundalul și ecranul Recente păstrează confidențialitatea. |
+| 1. Structura pe HONOR | Navigație Cabinet–Teste, grila după concept, blocare locală, flux demonstrativ și check-in existent. | Pe tabletă putem porni un exercițiu, preda tableta și reveni prin autentificare. Rotația, fundalul și ecranul Recente păstrează confidențialitatea. |
 | 2. Client și ședință | Stocare locală criptată, client identificat, căutare, istoric, încheierea ședinței și backup/restaurare. | O ședință fictivă completă supraviețuiește unei reporniri și unei restaurări. Modul client nu lasă acces la lista sau istoricul Cabinetului. |
 | 3. Cabinet utilizabil | Idei și notițe, documente, import BOYA, cele trei registre și exporturile pentru tipărire. Importul și registrele se pot dezvolta după stabilizarea modelului comun al ședinței. | Importăm dialogul de probă cu diacritice, vorbitori și timp în ședința aleasă. Testăm și importul repetat. Comparăm exporturile registrului cu modelele Colegiului și verificăm ce se aplică formei de practică. |
 | 4. Instrumente de bază | Emoții, Cogniții, Fișe terapeutice și Reglare emoțională. Adăugăm Valori personale, Carduri metaforice, Filmotecă și Exerciții audio după verificarea componentelor comune. | Putem face o ședință cu mai multe activități, offline, cu rezultate salvate selectiv. Verificăm lizibilitatea și consumul pe HONOR, inclusiv redarea unui fișier video local. |

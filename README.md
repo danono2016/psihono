@@ -1,6 +1,6 @@
-# Psihotest Studio și Cabinet
+# Psiho Studio
 
-Aplicație Android în limba română pentru lucrul colaborativ în cabinet, pe tabletă.
+Aplicație Android în limba română pentru tabletă, cu modulele **Teste** pentru lucru cu clientul și **Cabinet** pentru activitatea psihologului.
 
 - [Structura produsului și ordinea propusă de dezvoltare](docs/STRUCTURA_PRODUS.md)
 - [Cabinet — registre profesionale, ședințe și notițe](docs/CABINET.md)
