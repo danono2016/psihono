@@ -51,8 +51,11 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
     if (state.professionalExportReady) {
         ContentCard {
             Heading("Destinație aleasă")
+            val forPrint = state.professionalExportFormat == ProfessionalPdfFormat.PRINT_PROOF
+            if (forPrint) Text("Proba include coperta, paginile numerotate și modelul de certificare.")
             Text("PDF-ul include pozițiile din cartea selectată. Fișierul PDF rezultat poate fi citit fără deblocarea Cabinetului.")
-            Action("Salvează PDF-ul de probă", session::exportProfessionalPdf, enabled = !state.busy)
+            Action(if (forPrint) "Salvează proba pentru tipar" else "Salvează PDF-ul de probă",
+                session::exportProfessionalPdf, enabled = !state.busy)
             Action("Renunță la export", session::discardProfessionalPdf, outlined = true, enabled = !state.busy)
         }
     }
@@ -84,7 +87,9 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
         Action(if (visit == null) "Adaugă poziție" else "Adaugă act pentru ședință",
             { editorId = UUID.randomUUID().toString() }, enabled = canSwitch)
         if (visit == null) {
-            Action("Alege destinația PDF", { session.requestProfessionalPdf(choosePdf) }, outlined = true,
+            Action("Alege destinația PDF", { session.requestProfessionalPdf(ProfessionalPdfFormat.EXTRACT, choosePdf) }, outlined = true,
+                enabled = canSwitch && rows.isNotEmpty())
+            Action("Probă pentru tipar", { session.requestProfessionalPdf(ProfessionalPdfFormat.PRINT_PROOF, choosePdf) }, outlined = true,
                 enabled = canSwitch && rows.isNotEmpty())
         }
     }

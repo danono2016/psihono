@@ -70,18 +70,19 @@ data class SessionState(
     val pendingImportKind: BoyaKind? = null,
     val pendingAttachment: BoyaAttachment? = null,
     val professionalBook: ProfessionalBookKey = ProfessionalBookKey(ProfessionalRegisterKind.ACTS, LocalDate.now().year, 1),
-    val professionalExportReady: Boolean = false,
+    val professionalExportFormat: ProfessionalPdfFormat? = null,
     val busy: Boolean = false,
     val notice: String? = null
 ) {
     val selectedClient get() = register.clients.firstOrNull { it.id == selectedClientId }
+    val professionalExportReady get() = professionalExportFormat != null
 }
 
 class SessionViewModel(
     private val storage: RegisterStorage? = null,
     private val backup: CabinetBackup? = null,
     private val resources: ResourceLibrary? = null,
-    private val writeProfessionalPdf: ((Uri, List<ProfessionalEntry>) -> Unit)? = null,
+    private val writeProfessionalPdf: ((Uri, List<ProfessionalEntry>, ProfessionalPdfFormat) -> Unit)? = null,
     private val readBoya: ((Uri) -> String)? = null
 ) : ViewModel() {
     var state by mutableStateOf(SessionState())
@@ -101,7 +102,7 @@ class SessionViewModel(
     private var filmDocument: Uri? = null
     private var importUri: Uri? = null
     private var professionalPdfUri: Uri? = null
-    private var professionalPdfBook: ProfessionalBookKey? = null
+    private var professionalPdfRequest: Pair<ProfessionalBookKey, ProfessionalPdfFormat>? = null
 
     fun openProfessionalRegisters() {
         if (state.screen == Screen.CABINET && !state.busy) {
@@ -170,46 +171,50 @@ class SessionViewModel(
         }
     }
 
-    fun requestProfessionalPdf(openPicker: (String) -> Unit) {
-        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || professionalPdfBook != null) return
+    fun requestProfessionalPdf(format: ProfessionalPdfFormat, openPicker: (String) -> Unit) {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || professionalPdfRequest != null) return
         if (state.visitId != null) return
         val key = state.professionalBook
         if (state.register.professionalEntries.none { it.key == key }) return
-        professionalPdfBook = key
-        openPicker("Psiho-Studio-${key.kind.name.lowercase()}-${key.year}-${key.volume}.pdf")
+        professionalPdfRequest = key to format
+        openPicker("${format.filePrefix}-${key.kind.name.lowercase()}-${key.year}-${key.volume}.pdf")
     }
 
     fun professionalPdfDocumentSelected(uri: Uri?) {
-        if (professionalPdfBook == null) return
+        val (_, format) = professionalPdfRequest ?: return
         if (uri == null) discardProfessionalPdf() else {
             professionalPdfUri = uri
-            state = state.copy(professionalExportReady = true)
+            state = state.copy(professionalExportFormat = format)
         }
     }
 
     fun discardProfessionalPdf() {
         professionalPdfUri = null
-        professionalPdfBook = null
-        state = state.copy(professionalExportReady = false)
+        professionalPdfRequest = null
+        state = state.copy(professionalExportFormat = null)
     }
 
     fun exportProfessionalPdf() {
         if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy) return
         val uri = professionalPdfUri ?: return
-        val key = professionalPdfBook ?: return
+        val (key, format) = professionalPdfRequest ?: return
         val writer = writeProfessionalPdf ?: return
         discardProfessionalPdf()
         withStorage(Screen.PROFESSIONAL_REGISTERS, operation = {
             val register = checkNotNull(storage).read()
             val rows = register.professionalEntries.filter { it.key == key }
             try {
-                writer(uri, rows)
+                writer(uri, rows, format)
             } catch (failure: Exception) {
                 throw ProfessionalPdfFailure(failure)
             }
             register
         }) { register ->
-            state.copy(register = register, busy = false, notice = "PDF-ul de probă a fost salvat.")
+            val notice = when (format) {
+                ProfessionalPdfFormat.EXTRACT -> "PDF-ul de probă a fost salvat."
+                ProfessionalPdfFormat.PRINT_PROOF -> "Proba pentru tipar a fost salvată."
+            }
+            state.copy(register = register, busy = false, notice = notice)
         }
     }
 

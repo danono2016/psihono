@@ -20,8 +20,8 @@ class MainActivity : ComponentActivity() {
                 val context = applicationContext
                 val resolver = context.contentResolver
                 SessionViewModel(ClientRegister(context), CabinetBackup(resolver), ResourceLibrary(context),
-                    writeProfessionalPdf = { uri, rows ->
-                        checkNotNull(resolver.openOutputStream(uri, "wt")).use { ProfessionalRegisterPdf.write(rows, it) }
+                    writeProfessionalPdf = { uri, rows, format ->
+                        checkNotNull(resolver.openOutputStream(uri, "wt")).use { ProfessionalRegisterPdf.write(rows, it, format) }
                     }) { uri ->
                     checkNotNull(resolver.openInputStream(uri)).use(BoyaTranscript::read)
                 }

@@ -3,6 +3,11 @@ package ro.psihono.app
 import java.time.LocalDate
 import java.time.LocalTime
 
+enum class ProfessionalPdfFormat(val filePrefix: String) {
+    EXTRACT("Psiho-Studio"),
+    PRINT_PROOF("Psiho-Studio-Proba-Tipar")
+}
+
 enum class ProfessionalRegisterKind(val title: String, val holderLabel: String, val columns: List<Field>) {
     ACTS("Acte profesionale", "Numele psihologului", listOf(
         Field("Beneficiar și CNP, după caz", 155, true),
