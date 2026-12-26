@@ -29,14 +29,21 @@ private val testModules = listOf(
 )
 
 @Composable
-internal fun TestsGrid(threeColumns: Boolean, registeredVisit: Boolean, session: SessionViewModel) {
+internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: SessionViewModel) {
+    val actions = buildMap<String, () -> Unit> {
+        put("Emoții", session::openCheckIn)
+        put("Cogniții") { session.openWorksheet(WorksheetKind.COGNITIONS) }
+        put("Fișe terapeutice", session::openWorksheetList)
+        if (state.followUp != null) put("Evoluție", session::openFollowUp)
+    }
     PageTitle(stringResource(R.string.tests_module), "Instrumentar psihoterapeutic")
     testModules.chunked(if (threeColumns) 3 else 2).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { name ->
-                val available = name == testModules.first()
+                val action = actions[name]
+                val available = action != null
                 Surface(
-                    onClick = session::openCheckIn,
+                    onClick = { action?.invoke() },
                     enabled = available,
                     modifier = Modifier.weight(1f).heightIn(min = 80.dp),
                     shape = RoundedCornerShape(18.dp),
@@ -51,6 +58,6 @@ internal fun TestsGrid(threeColumns: Boolean, registeredVisit: Boolean, session:
             }
         }
     }
-    if (registeredVisit) Action("Gata", session::requestReview)
+    if (state.registeredVisit) Action("Gata", session::requestReview)
     else Action("Înapoi", session::endSession, outlined = true)
 }

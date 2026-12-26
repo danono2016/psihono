@@ -11,23 +11,39 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.util.UUID
 
-enum class Emotion(val label: String) {
-    CALM("Calm"), JOY("Bucurie"), SADNESS("Tristețe"), FEAR("Teamă"),
-    ANGER("Furie"), SHAME("Rușine"), CONFUSION("Confuzie"), RELIEF("Ușurare")
+enum class Screen {
+    HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, CATALOG, PREVIEW, CLIENT,
+    WORKSHEET_LIST, WORKSHEET, FOLLOW_UP, REVIEW, LOCKED
 }
-
-enum class Screen { HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, CATALOG, PREVIEW, CLIENT, REVIEW, LOCKED }
 
 enum class BackupMode { EXPORT, IMPORT }
 
-data class CheckIn(val emotions: Set<Emotion> = emptySet(), val intensity: Int? = null)
+data class CheckIn(
+    val emotions: Set<Emotion> = emptySet(), val intensity: Int? = null,
+    val customEmotion: String = "", val context: String = "",
+    val observedOn: LocalDate? = null
+) {
+    val hasAnswers get() = emotions.isNotEmpty() || intensity != null || customEmotion.isNotBlank() || context.isNotBlank()
+
+    fun withObservationDate(fallback: LocalDate): CheckIn = if (observedOn == null) copy(observedOn = fallback) else this
+
+    companion object {
+        const val MAX_EMOTION = 100
+        const val MAX_CONTEXT = 800
+    }
+}
 
 data class SessionState(
     val screen: Screen = Screen.HOME,
     val demo: Boolean = false,
     val checkIn: CheckIn = CheckIn(),
+    val worksheets: Map<WorksheetKind, WorksheetAnswer> = emptyMap(),
+    val activeWorksheet: WorksheetKind? = null,
+    val sharedStep: String? = null,
+    val followUp: StepFollowUp? = null,
     val register: Register = Register(),
     val selectedClientId: String? = null,
     val registeredVisit: Boolean = false,
@@ -78,7 +94,7 @@ class SessionViewModel(
         if (state.busy) return
         if (state.screen == Screen.VISIT && (state.pendingAttachment != null || importUri != null || state.selectedAttachment != null)) {
             clearBoya()
-        } else if (state.screen == Screen.NOTES || state.screen == Screen.VISIT) {
+        } else if (state.screen in setOf(Screen.NOTES, Screen.VISIT, Screen.PROGRESS)) {
             state = state.copy(screen = Screen.CABINET, visitId = null, notice = null)
         }
     }
@@ -247,7 +263,9 @@ class SessionViewModel(
     }
 
     fun openCabinet() {
-        if (state.screen == Screen.HOME) protect(Screen.CABINET)
+        if (state.screen == Screen.HOME) {
+            protect(Screen.CABINET)
+        }
     }
 
     fun selectClient(id: String) {
@@ -268,17 +286,42 @@ class SessionViewModel(
     fun prepareRegisteredVisit() {
         if (state.screen != Screen.CABINET || state.busy) return
         val client = state.selectedClient ?: return
-        activeVisit = SessionEntry(UUID.randomUUID().toString(), client.id, System.currentTimeMillis())
-        state = SessionState(screen = Screen.PREVIEW, registeredVisit = true)
+        beginRegisteredVisit(client)
     }
 
-    fun finishRegisteredVisit(saveCheckIn: Boolean) {
+    fun openProgress() {
+        if (state.screen == Screen.CABINET && !state.busy && state.selectedClient != null) {
+            state = state.copy(screen = Screen.PROGRESS, notice = null)
+        }
+    }
+
+    fun prepareFollowUp(reference: StepReference) {
+        if (state.screen != Screen.PROGRESS || state.busy) return
+        val client = state.selectedClient ?: return
+        val step = state.register.plannedSteps(client.id).firstOrNull { it.reference == reference } ?: return
+        beginRegisteredVisit(client, step)
+    }
+
+    private fun beginRegisteredVisit(client: Client, step: PlannedStep? = null) {
+        activeVisit = SessionEntry(UUID.randomUUID().toString(), client.id, System.currentTimeMillis())
+        state = SessionState(screen = Screen.PREVIEW, registeredVisit = true,
+            sharedStep = step?.text, followUp = step?.let { StepFollowUp(it.reference) })
+    }
+
+    fun finishRegisteredVisit(
+        saveCheckIn: Boolean, saveWorksheets: Set<WorksheetKind> = emptySet(), saveFollowUp: Boolean = false
+    ) {
         if (state.screen != Screen.REVIEW || state.busy) return
         val visit = activeVisit ?: return
-        val entry = visit.copy(checkIn = state.checkIn.takeIf { saveCheckIn && it != CheckIn() })
+        val entry = visit.copy(
+            checkIn = state.checkIn.takeIf { saveCheckIn && it.hasAnswers }?.withObservationDate(LocalDate.now()),
+            worksheets = state.worksheets.values.filter { it.kind in saveWorksheets && it.valid() },
+            followUp = state.followUp?.takeIf { saveFollowUp && it.valid() }
+        )
         accessRegister(Screen.REVIEW, change = { current ->
             require(current.clients.any { it.id == entry.clientId })
-            current.copy(sessions = current.sessions.filterNot { it.id == entry.id } + entry)
+            entry.followUp?.let { require(current.mayFollowUp(entry.clientId, it.step, entry.id)) }
+            if (current.sessions.any { it.id == entry.id }) current else current.copy(sessions = current.sessions + entry)
         }) { register ->
             activeVisit = null
             SessionState(screen = Screen.CABINET, register = register, selectedClientId = entry.clientId)
@@ -290,8 +333,8 @@ class SessionViewModel(
     }
 
     fun startSession() {
-        if (state.screen in setOf(Screen.HOME, Screen.CATALOG)) {
-            state = SessionState(screen = Screen.PREVIEW, demo = true)
+        if (state.screen in setOf(Screen.HOME, Screen.CATALOG) && !state.registeredVisit) {
+            state = state.copy(screen = Screen.PREVIEW, demo = true)
         }
     }
 
@@ -310,6 +353,38 @@ class SessionViewModel(
         if (state.registeredVisit) state = state.copy(screen = Screen.CLIENT) else startSession()
     }
 
+    fun openWorksheetList() {
+        if (state.screen == Screen.CATALOG) state = state.copy(screen = Screen.WORKSHEET_LIST)
+    }
+
+    fun openWorksheet(kind: WorksheetKind) {
+        if (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST)) {
+            state = state.copy(screen = Screen.WORKSHEET, activeWorksheet = kind, demo = !state.registeredVisit)
+        }
+    }
+
+    fun editWorksheet(kind: WorksheetKind, index: Int, value: String) {
+        if (state.screen != Screen.WORKSHEET || state.activeWorksheet != kind) return
+        val answer = state.worksheets[kind] ?: WorksheetAnswer(kind)
+        state = state.copy(worksheets = state.worksheets + (kind to answer.withValue(index, value)))
+    }
+
+    fun openFollowUp() {
+        if (state.screen == Screen.CATALOG && state.followUp != null) state = state.copy(screen = Screen.FOLLOW_UP)
+    }
+
+    fun editFollowUp(rating: Int?, reflection: String) {
+        val followUp = state.followUp ?: return
+        if (state.screen != Screen.FOLLOW_UP || (rating != null && rating !in 0..10) || reflection.length > WorksheetAnswer.MAX_TEXT) return
+        state = state.copy(followUp = followUp.copy(rating = rating, reflection = reflection))
+    }
+
+    fun returnToTests() {
+        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP)) {
+            state = state.copy(screen = Screen.CATALOG)
+        }
+    }
+
     fun stopActivity() {
         if (state.registeredVisit && state.screen == Screen.CLIENT) {
             state = state.copy(screen = Screen.CATALOG, checkIn = CheckIn())
@@ -322,18 +397,32 @@ class SessionViewModel(
         if (state.screen != Screen.CLIENT) return
         val selected = state.checkIn.emotions
         val next = if (emotion in selected) selected - emotion else selected + emotion
-        state = state.copy(checkIn = state.checkIn.copy(emotions = next))
+        state = state.copy(checkIn = state.checkIn.copy(emotions = next).withObservationDate(LocalDate.now()))
     }
 
     fun setIntensity(value: Int?) {
         require(value == null || value in 0..10)
         if (state.screen == Screen.CLIENT) {
-            state = state.copy(checkIn = state.checkIn.copy(intensity = value))
+            state = state.copy(checkIn = state.checkIn.copy(intensity = value).withObservationDate(LocalDate.now()))
+        }
+    }
+
+    fun setCheckInText(customEmotion: String, context: String) {
+        if (state.screen == Screen.CLIENT && customEmotion.length <= CheckIn.MAX_EMOTION && context.length <= CheckIn.MAX_CONTEXT) {
+            state = state.copy(checkIn = state.checkIn.copy(customEmotion = customEmotion, context = context)
+                .withObservationDate(LocalDate.now()))
+        }
+    }
+
+    fun setCheckInDate(date: LocalDate) {
+        if (state.screen == Screen.CLIENT || (state.screen == Screen.REVIEW && !state.busy)) {
+            state = state.copy(checkIn = state.checkIn.copy(observedOn = date))
         }
     }
 
     fun requestReview() {
-        if (state.screen == Screen.CLIENT || (state.screen == Screen.CATALOG && state.registeredVisit)) {
+        if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP) ||
+            (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST) && state.registeredVisit)) {
             protect(Screen.REVIEW)
         }
     }
@@ -345,8 +434,11 @@ class SessionViewModel(
                 saveNote()
                 protect(Screen.NOTE)
             }
-            Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PREVIEW, Screen.CLIENT, Screen.REVIEW -> protect(state.screen)
-            Screen.CATALOG -> if (state.registeredVisit) protect(Screen.CATALOG)
+            Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.PREVIEW, Screen.CLIENT,
+            Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.REVIEW -> protect(state.screen)
+            Screen.CATALOG, Screen.WORKSHEET_LIST -> {
+                if (state.registeredVisit || state.worksheets.isNotEmpty() || state.checkIn.hasAnswers) protect(state.screen)
+            }
             Screen.LOCKED -> if (state.busy) protect(checkNotNull(protectedScreen))
             Screen.HOME -> Unit
         }
@@ -367,7 +459,7 @@ class SessionViewModel(
         authenticationPending = false
         val destination = protectedScreen
         if (approved && state.screen == Screen.LOCKED && destination != null) {
-            if (destination in setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT)) {
+            if (destination in cabinetWithRegister) {
                 accessRegister(destination) { register ->
                     protectedScreen = null
                     val reopened = draft.takeIf { destination == Screen.NOTE }
@@ -406,7 +498,7 @@ class SessionViewModel(
         state = state.copy(
             screen = Screen.LOCKED,
             register = Register(),
-            cabinetLocked = destination in setOf(Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.NOTE, Screen.VISIT),
+            cabinetLocked = destination in cabinetWithRegister || destination == Screen.BACKUP,
             backupMode = state.backupMode.takeUnless { interruptedBackup },
             note = null,
             pendingAttachment = null,
@@ -463,5 +555,6 @@ class SessionViewModel(
 
     private companion object {
         val registerLock = Any()
+        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS)
     }
 }

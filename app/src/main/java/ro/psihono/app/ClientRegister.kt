@@ -9,6 +9,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
 import java.security.KeyStore
+import java.time.LocalDate
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -20,7 +21,9 @@ data class SessionEntry(
     val id: String,
     val clientId: String,
     val startedAt: Long,
-    val checkIn: CheckIn? = null
+    val checkIn: CheckIn? = null,
+    val worksheets: List<WorksheetAnswer> = emptyList(),
+    val followUp: StepFollowUp? = null
 )
 
 data class Register(
@@ -149,7 +152,21 @@ internal object RegisterCodec {
                         put("checkIn", JSONObject().apply {
                             put("emotions", JSONArray(checkIn.emotions.map { it.name }))
                             put("intensity", checkIn.intensity)
+                            put("customEmotion", checkIn.customEmotion)
+                            put("context", checkIn.context)
+                            checkIn.observedOn?.let { put("observedOn", it.toString()) }
                         })
+                    }
+                    if (entry.worksheets.isNotEmpty()) put("worksheets", JSONArray().apply {
+                        entry.worksheets.forEach { answer ->
+                            put(JSONObject().put("kind", answer.kind.name).put("version", WorksheetAnswer.VERSION)
+                                .put("values", JSONArray(answer.values)))
+                        }
+                    })
+                    entry.followUp?.let { followUp ->
+                        put("followUp", JSONObject().put("sessionId", followUp.step.sessionId)
+                            .put("kind", followUp.step.kind.name).put("rating", followUp.rating)
+                            .put("reflection", followUp.reflection))
                     }
                 })
             }
@@ -196,9 +213,28 @@ internal object RegisterCodec {
                 val emotions = saved.getJSONArray("emotions")
                 val intensity = if (saved.isNull("intensity")) null else saved.getInt("intensity")
                 require(intensity == null || intensity in 0..10)
-                CheckIn(List(emotions.length()) { Emotion.valueOf(emotions.getString(it)) }.toSet(), intensity)
+                val custom = saved.optString("customEmotion")
+                val context = saved.optString("context")
+                require(custom.length <= CheckIn.MAX_EMOTION && context.length <= CheckIn.MAX_CONTEXT)
+                val selected = List(emotions.length()) { Emotion.valueOf(emotions.getString(it)) }.toSet()
+                val observedOn = if (saved.isNull("observedOn")) null else LocalDate.parse(saved.getString("observedOn"))
+                CheckIn(selected, intensity, custom, context, observedOn)
             }
-            SessionEntry(row.getString("id"), row.getString("clientId"), row.getLong("startedAt"), checkIn).also {
+            val savedWorksheets = row.optJSONArray("worksheets") ?: JSONArray()
+            val worksheets = List(savedWorksheets.length()) { position ->
+                val saved = savedWorksheets.getJSONObject(position)
+                require(saved.getInt("version") == WorksheetAnswer.VERSION)
+                val values = saved.getJSONArray("values")
+                WorksheetAnswer(WorksheetKind.valueOf(saved.getString("kind")), List(values.length()) { values.getString(it) })
+                    .also { require(it.valid()) }
+            }
+            require(worksheets.map { it.kind }.distinct().size == worksheets.size)
+            val followUp = row.optJSONObject("followUp")?.let { saved ->
+                StepFollowUp(StepReference(saved.getString("sessionId"), WorksheetKind.valueOf(saved.getString("kind"))),
+                    if (saved.isNull("rating")) null else saved.getInt("rating"), saved.getString("reflection"))
+                    .also { require(it.valid()) }
+            }
+            SessionEntry(row.getString("id"), row.getString("clientId"), row.getLong("startedAt"), checkIn, worksheets, followUp).also {
                 require(it.id.isNotBlank() && it.clientId in knownIds && it.startedAt > 0)
             }
         }
@@ -224,6 +260,10 @@ internal object RegisterCodec {
         }
         require(savedNotes.map { it.id }.distinct().size == savedNotes.size)
         require(savedAttachments.map { it.id }.distinct().size == savedAttachments.size)
-        return Register(people, appointments, savedNotes, savedAttachments)
+        return Register(people, appointments, savedNotes, savedAttachments).also { register ->
+            appointments.forEach { session ->
+                session.followUp?.let { require(register.mayFollowUp(session.clientId, it.step, session.id)) }
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 package ro.psihono.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +24,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
@@ -37,9 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 
 private val Palette = lightColorScheme(
     primary = Color(0xFF245B50), onPrimary = Color.White,
@@ -63,10 +67,11 @@ fun PsihonoApp(
     BackHandler(enabled = state.screen != Screen.HOME) {
         when (state.screen) {
             Screen.CLIENT -> session.requestReview()
+            Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP -> session.returnToTests()
             Screen.CATALOG -> if (state.registeredVisit) session.requestReview() else session.endSession()
             Screen.BACKUP -> session.returnFromBackup()
             Screen.NOTE -> session.saveNote(close = true)
-            Screen.NOTES, Screen.VISIT -> session.returnToCabinet()
+            Screen.NOTES, Screen.VISIT, Screen.PROGRESS -> session.returnToCabinet()
             Screen.LOCKED -> Unit
             else -> session.endSession()
         }
@@ -93,21 +98,33 @@ fun PsihonoApp(
                                     Screen.NOTES -> NotesPanel(state, session)
                                     Screen.NOTE -> NoteEditor(state, session)
                                     Screen.VISIT -> VisitPanel(state, session, chooseBoya)
-                                    Screen.CATALOG -> TestsGrid(threeColumns, state.registeredVisit, session)
+                                    Screen.PROGRESS -> ProgressPanel(state, session)
+                                    Screen.CATALOG -> TestsGrid(threeColumns, state, session)
                                     Screen.PREVIEW -> {
                                         val detail = if (state.registeredVisit) "Deschide modulul Teste înainte să predai tableta."
                                             else "Demonstrație cu răspunsuri temporare."
                                         PageTitle("Pregătește ședința", detail)
+                                        state.sharedStep?.let {
+                                            ContentCard {
+                                                Heading("Pasul ales pentru revizuire")
+                                                Text(it)
+                                            }
+                                        }
                                         if (state.registeredVisit) Action("Deschide Teste pentru client", session::showClient)
                                         else CheckInCard(session::showClient, "Arată clientului")
                                         Action("Anulează", session::endSession, outlined = true)
                                     }
                                     Screen.CLIENT -> CheckInScreen(state, session)
+                                    Screen.WORKSHEET_LIST -> WorksheetList(session)
+                                    Screen.WORKSHEET -> WorksheetPanel(state, session)
+                                    Screen.FOLLOW_UP -> FollowUpPanel(state, session)
                                     Screen.REVIEW -> Review(state, session)
                                     Screen.LOCKED -> Locked(state, canAuthenticate, authenticate, session::endSession)
                                 }
                             }
-                            if (state.screen == Screen.CLIENT) ClientActions(session, margin)
+                            if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP)) {
+                                ClientActions(state, session, margin)
+                            }
                         }
                     }
                 }
@@ -136,12 +153,15 @@ private fun CheckInCard(open: () -> Unit, label: String, modifier: Modifier = Mo
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CheckInScreen(state: SessionState, session: SessionViewModel) {
+    var showHints by remember { mutableStateOf(false) }
     PageTitle(
         if (state.demo) "Check-in demonstrativ" else "Cum te simți acum?",
         if (state.demo) "Folosește răspunsuri fictive pentru probă." else "Poți alege mai multe emoții sau poți lăsa un răspuns necompletat."
     )
+    Action(if (showHints) "Închide ghidul emoțiilor" else "Ghidul emoțiilor", { showHints = !showHints }, outlined = true)
+    if (showHints) EmotionGuide(state.checkIn.emotions, session::toggleEmotion)
     ContentCard {
-        Heading("Emoții")
+        Heading("Ce simți acum?")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Emotion.entries.forEach { emotion ->
                 FilterChip(
@@ -153,33 +173,40 @@ private fun CheckInScreen(state: SessionState, session: SessionViewModel) {
             }
         }
     }
-    ContentCard {
-        Heading("Intensitate")
-        Text("De la 0, deloc, la 10, foarte intens.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            (0..10).forEach { value ->
-                FilterChip(
-                    selected = state.checkIn.intensity == value,
-                    onClick = { session.setIntensity(value) },
-                    label = { Text(value.toString()) },
-                    modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
-                )
-            }
+    if (!showHints) {
+        ContentCard {
+            Heading("Intensitate generală")
+            Text("De la 0, deloc, la 10, foarte intens.")
+            RatingChoices(state.checkIn.intensity, session::setIntensity)
         }
-        Action("Lasă necompletat", { session.setIntensity(null) }, outlined = true)
     }
+    ContentCard {
+        Heading("În cuvintele tale")
+        OutlinedTextField(state.checkIn.customEmotion, {
+            session.setCheckInText(it.take(CheckIn.MAX_EMOTION), state.checkIn.context)
+        }, label = { Text("Altă emoție, opțional") }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, keyboardOptions = nameKeyboard)
+        OutlinedTextField(state.checkIn.context, {
+            session.setCheckInText(state.checkIn.customEmotion, it.take(CheckIn.MAX_CONTEXT))
+        }, label = { Text("Ce se întâmplă acum? Opțional") }, modifier = Modifier.fillMaxWidth(),
+            maxLines = 4, keyboardOptions = nameKeyboard)
+    }
+    CheckInDateField(state.checkIn.observedOn ?: LocalDate.now(), session::setCheckInDate)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ClientActions(session: SessionViewModel, margin: Dp) {
+private fun ClientActions(state: SessionState, session: SessionViewModel, margin: Dp) {
     Surface(Modifier.fillMaxWidth(), color = Palette.surface, tonalElevation = 1.dp) {
         FlowRow(
             modifier = Modifier.padding(horizontal = margin, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Action("Gata", session::requestReview)
-            Action("Oprește activitatea", session::stopActivity, outlined = true)
+            if (state.registeredVisit || state.screen != Screen.CLIENT) {
+                Action("Înapoi la Teste", session::returnToTests, outlined = true)
+            }
+            if (state.screen == Screen.CLIENT) Action("Oprește activitatea", session::stopActivity, outlined = true)
         }
     }
 }
@@ -187,26 +214,52 @@ private fun ClientActions(session: SessionViewModel, margin: Dp) {
 @Composable
 private fun Review(state: SessionState, session: SessionViewModel) {
     PageTitle("Reflecție", "Răspunsurile sunt vizibile în această ședință.")
-    ContentCard {
-        Heading("Emoții alese")
-        Text(state.checkIn.emotions.joinToString(", ") { it.label }.ifEmpty { "Necompletat" })
-        Heading("Intensitate")
-        Text(state.checkIn.intensity?.let { "$it din 10" } ?: "Necompletată")
-    }
-    if (state.registeredVisit) {
-        var includeAnswers by remember { mutableStateOf(false) }
-        if (state.checkIn != CheckIn()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = includeAnswers, onCheckedChange = { includeAnswers = it }, enabled = !state.busy)
-                Text("Păstrează răspunsurile în istoricul ședinței")
+    var includeAnswers by remember { mutableStateOf(false) }
+    var includeWorksheets by remember { mutableStateOf(emptySet<WorksheetKind>()) }
+    var includeFollowUp by remember { mutableStateOf(false) }
+    if (state.checkIn.hasAnswers) {
+        ContentCard {
+            val date = state.checkIn.observedOn ?: LocalDate.now()
+            CheckInSummary(state.checkIn, date)
+            CheckInDateField(date, session::setCheckInDate, enabled = !state.busy)
+            if (state.registeredVisit) SaveResponse("Păstrează răspunsurile în istoricul ședinței", includeAnswers, !state.busy) {
+                includeAnswers = it
             }
         }
+    }
+    state.worksheets.values.filter { it.hasContent }.forEach { answer ->
+        ContentCard {
+            WorksheetSummary(answer)
+            if (state.registeredVisit) SaveResponse("Păstrează fișa ${answer.kind.label}", answer.kind in includeWorksheets, !state.busy) {
+                includeWorksheets = if (it) includeWorksheets + answer.kind else includeWorksheets - answer.kind
+            }
+        }
+    }
+    state.followUp?.takeIf { it.hasContent }?.let { result ->
+        ContentCard {
+            Heading("Evoluție · Pasul revizuit")
+            state.sharedStep?.let { Text(it) }
+            FollowUpSummary(result)
+            SaveResponse("Păstrează revizuirea pasului", includeFollowUp, !state.busy) { includeFollowUp = it }
+        }
+    }
+    if (state.registeredVisit) {
         state.notice?.let { Text(it) }
         if (state.busy) Text("Se salvează ședința…")
-        Action("Încheie și salvează ședința", { session.finishRegisteredVisit(includeAnswers) }, enabled = !state.busy)
+        Action("Încheie și salvează ședința", { session.finishRegisteredVisit(includeAnswers, includeWorksheets, includeFollowUp) }, enabled = !state.busy)
         Action("Renunță la această ședință", session::endSession, outlined = true, enabled = !state.busy)
     } else {
         Action("Încheie ședința și șterge răspunsurile", session::endSession)
+    }
+}
+
+@Composable
+private fun SaveResponse(label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(label)
     }
 }
 
@@ -219,7 +272,7 @@ private fun Locked(state: SessionState, canAuthenticate: Boolean, authenticate: 
     } else {
         Text("Tableta nu are o metodă de blocare configurată. Poți încheia ședința pentru a reveni la meniu.")
     }
-    val exitLabel = if (state.registeredVisit || state.checkIn == CheckIn()) "Revino la ecranul principal"
+    val exitLabel = if (state.registeredVisit || !state.checkIn.hasAnswers) "Revino la ecranul principal"
         else "Încheie ședința și șterge răspunsurile"
     Action(exitLabel, end, outlined = canAuthenticate, enabled = !state.busy)
 }

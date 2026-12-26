@@ -22,7 +22,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 @Composable
 internal fun BackupPanel(state: SessionState, session: SessionViewModel, choose: (BackupMode) -> Unit) {
-    PageTitle("Backup și restaurare", "Copia include clienții, ședințele, notițele și fișierele BOYA importate.")
+    PageTitle("Backup și restaurare", "Copia include clienții, ședințele, fișele, notițele și anexele BOYA.")
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se verifică datele…")
     when (state.backupMode) {

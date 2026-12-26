@@ -7,8 +7,8 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 internal object BackupEnvelope {
-    private val version = byteArrayOf(0x50, 0x53, 0x42, 2)
-    private val previousVersion = version.copyOf().apply { this[lastIndex] = 1 }
+    private val version = byteArrayOf(0x50, 0x53, 0x42, 3)
+    private val supportedVersions = (1..3).map { number -> version.copyOf().apply { this[lastIndex] = number.toByte() } }
     private const val KEY_BYTES = 32
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
@@ -35,7 +35,7 @@ internal object BackupEnvelope {
         val from = version.size + IV_BYTES
         require(record.size in (from + TAG_BITS / 8)..MAX_FILE_BYTES)
         val fileVersion = record.copyOfRange(0, version.size)
-        require(fileVersion.contentEquals(version) || fileVersion.contentEquals(previousVersion))
+        require(supportedVersions.any { fileVersion.contentEquals(it) })
         val iv = record.copyOfRange(version.size, from)
         return cipher(Cipher.DECRYPT_MODE, recoveryKey, fileVersion, iv).doFinal(record, from, record.size - from)
     }

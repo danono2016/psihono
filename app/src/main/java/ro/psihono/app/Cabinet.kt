@@ -55,6 +55,7 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
         ContentCard {
             Heading(selected.name)
             Action("Pregătește ședința", session::prepareRegisteredVisit, enabled = !state.busy)
+            Action("Evoluție", session::openProgress, outlined = true, enabled = !state.busy)
             Heading("Istoricul ședințelor")
             val entries = state.register.history(selected.id)
             if (entries.isEmpty()) Text("Nicio ședință încheiată.")

@@ -46,6 +46,15 @@ Fișele cu text, selecții și scale folosesc aceleași componente. Tablă, hart
 4. **Cu o idee generală.** Deschizi rapid o notiță, scrii, îi adaugi opțional un titlu sau etichete și o regăsești prin căutare. O poți lega ulterior de o ședință alegând-o explicit.
 5. **La schimbarea tabletei.** Creezi o copie de siguranță criptată, verifici că se poate restaura pe alt dispozitiv și confirmi că istoricul, documentele și registrele se deschid corect.
 
+### Fluxul fișe–Evoluție
+
+1. În **Teste → Cogniții** poți discuta o situație, gândul, emoția, reacția și o perspectivă alternativă. În **Teste → Fișe terapeutice** sunt **Activare comportamentală** și **Rezolvarea de probleme**. Câmpurile sunt opționale. În **Emoții → Ghidul emoțiilor**, clientul are 12 file cu explicații, exemple de zi cu zi și senzații posibile. Cu **Simt și eu asta** adaugă o emoție în selecție. Apoi poate indica intensitatea generală de la 0 la 10 și poate scrie în propriile cuvinte ce simte.
+2. În **Reflecție**, după deblocare, bifezi fiecare fișă pe care vrei să o păstrezi. În **Cabinet → client → Evoluție** apar pașii formulați în fișele de activare și rezolvare de probleme salvate.
+3. Alegi **Începe o ședință cu acest pas**. În Teste, placa **Evoluție** arată pasul ales și permite o reflecție și o autoevaluare opțională de la 0 la 10. Clientul vede doar pasul prezentat în ședința curentă. În Reflecție confirmi dacă revizuirea rămâne în istoric. Cabinet grupează revizuirile pentru același pas și afișează distinct valorile zero și cele necompletate.
+4. La finalul check-in-ului, **Reflecție** generează în română un rezumat al emoțiilor alese și al intensității generale. Câmpul **Data observației** propune ziua curentă și poate fi editat. Dacă păstrezi răspunsurile, poți regăsi rezumatul în **Cabinet → client → Evoluție → Istoricul emoțiilor**, separat pentru fiecare client și filtrabil pe 30 de zile, 90 de zile sau toate datele.
+
+Fișele și scala personală de progres sunt pentru discuție. Integrarea instrumentelor standardizate în română are propria etapă de verificare. Rezultatele salvate intră în backupul Cabinetului împreună cu legătura lor la ședință.
+
 ## 5. Ce date leagă modulele
 
 - **Client** are un identificator intern stabil. Numele sau alte date se pot actualiza fără a pierde istoricul. Legăturile dintre clienți, ședințe și documente folosesc identificatorul intern.

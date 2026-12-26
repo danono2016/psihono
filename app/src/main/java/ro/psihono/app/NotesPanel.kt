@@ -101,6 +101,16 @@ internal fun VisitPanel(state: SessionState, session: SessionViewModel, chooseBo
         return
     }
 
+    visit.checkIn?.let { ContentCard { CheckInSummary(it, visit.observationDate()) } }
+    visit.worksheets.forEach { answer -> ContentCard { WorksheetSummary(answer) } }
+    visit.followUp?.let { followUp ->
+        ContentCard {
+            Heading("Evoluție · Pasul revizuit")
+            state.register.plannedSteps(client.id).firstOrNull { it.reference == followUp.step }?.let { Text(it.text) }
+            FollowUpSummary(followUp)
+        }
+    }
+
     Heading("BOYA")
     Action("Importă transcrierea BOYA (.txt)", { chooseBoya(BoyaKind.TRANSCRIPT) }, enabled = !state.busy)
     Action("Importă harta mentală BOYA (.md)", { chooseBoya(BoyaKind.MIND_MAP) }, outlined = true, enabled = !state.busy)

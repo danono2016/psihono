@@ -1,0 +1,128 @@
+package ro.psihono.app
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val romanian = Locale.forLanguageTag("ro-RO")
+private val romanianDate = DateTimeFormatter.ofPattern("d MMMM uuuu", romanian)
+
+internal fun SessionEntry.observationDate(): LocalDate = checkIn?.observedOn
+    ?: Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+
+internal fun CheckIn.summaryText(date: LocalDate): String {
+    val labels = emotions.map { it.label.lowercase(romanian) } + listOfNotNull(customEmotion.trim().takeIf(String::isNotEmpty))
+    val chosen = when (labels.size) {
+        0 -> "nu au fost notate emoții"
+        1 -> "a fost notată emoția ${labels.single()}"
+        else -> "au fost notate ${labels.dropLast(1).joinToString(", ")} și ${labels.last()}"
+    }
+    val rating = intensity?.let { "Intensitatea indicată a fost $it din 10." } ?: "Intensitatea a rămas necompletată."
+    return "Pe ${romanianDate.format(date)} $chosen. $rating"
+}
+
+private enum class ObservationPeriod(val label: String, val days: Long?) {
+    MONTH("Ultimele 30 de zile", 30), QUARTER("Ultimele 90 de zile", 90), ALL("Toate datele", null);
+
+    fun includes(date: LocalDate, today: LocalDate): Boolean {
+        val duration = days ?: return true
+        return date in today.minusDays(duration - 1)..today
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun EmotionalHistory(register: Register, clientId: String) {
+    var period by remember(clientId) { mutableStateOf(ObservationPeriod.MONTH) }
+    val today = LocalDate.now()
+    val observations = remember(register.sessions, clientId, period, today) {
+        register.history(clientId).filter { it.checkIn?.hasAnswers == true && period.includes(it.observationDate(), today) }
+            .sortedByDescending { it.observationDate() }
+    }
+    Heading("Istoricul emoțiilor")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ObservationPeriod.entries.forEach { option ->
+            FilterChip(selected = period == option, onClick = { period = option }, label = { Text(option.label) })
+        }
+    }
+    if (observations.isEmpty()) Text("Niciun rezumat emoțional în perioada aleasă.")
+    observations.forEach { entry ->
+        val response = entry.checkIn ?: return@forEach
+        ContentCard { CheckInSummary(response, entry.observationDate()) }
+    }
+}
+
+@Composable
+internal fun CheckInSummary(checkIn: CheckIn, date: LocalDate) {
+    Heading("Rezumat emoțional")
+    Text(checkIn.summaryText(date))
+    if (checkIn.context.isNotBlank()) {
+        Heading("Context")
+        Text(checkIn.context)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CheckInDateField(date: LocalDate, setDate: (LocalDate) -> Unit, enabled: Boolean = true) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Data observației · ${romanianDate.format(date)}", modifier = Modifier.weight(1f))
+        Action("Schimbă data", { open = true }, outlined = true, enabled = enabled)
+    }
+    if (open) {
+        val configuration = LocalConfiguration.current
+        val romanianConfig = remember(configuration) { Configuration(configuration).apply { setLocale(romanian) } }
+        CompositionLocalProvider(LocalConfiguration provides romanianConfig) {
+            val picker = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            DatePickerDialog(onDismissRequest = { open = false }, dismissButton = {
+                TextButton(onClick = { open = false }) { Text("Anulează") }
+            }, confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { setDate(Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()) }
+                    open = false
+                }, enabled = picker.selectedDateMillis != null) { Text("Aplică data") }
+            }) {
+                DatePicker(
+                    state = picker,
+                    title = { Text("Alege data observației", Modifier.padding(start = 24.dp, top = 16.dp)) },
+                    headline = {
+                        val selected = picker.selectedDateMillis?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() }
+                        Text(selected?.let(romanianDate::format) ?: "Alege o zi",
+                            Modifier.padding(start = 24.dp, top = 16.dp, bottom = 12.dp),
+                            style = MaterialTheme.typography.headlineSmall)
+                    },
+                    showModeToggle = false
+                )
+            }
+        }
+    }
+}
