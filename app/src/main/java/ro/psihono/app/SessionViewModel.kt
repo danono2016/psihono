@@ -109,22 +109,43 @@ class SessionViewModel(
         }
     }
 
+    fun openActsForVisit(key: ProfessionalBookKey? = null) {
+        if (state.screen != Screen.VISIT || state.busy || state.visitId == null) return
+        val today = LocalDate.now()
+        val previous = state.professionalBook
+        val book = key ?: ProfessionalBookKey(ProfessionalRegisterKind.ACTS, today.year,
+            previous.volume.takeIf { previous.kind == ProfessionalRegisterKind.ACTS && previous.year == today.year } ?: 1)
+        if (book.kind != ProfessionalRegisterKind.ACTS || !book.valid()) return
+        state = state.copy(screen = Screen.PROFESSIONAL_REGISTERS, professionalBook = book, notice = null)
+    }
+
+    fun openActVisit(entry: ProfessionalEntry) {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || state.visitId != null ||
+            entry !in state.register.professionalEntries) return
+        val visit = state.register.sessions.firstOrNull { it.id == entry.sessionId } ?: return
+        discardProfessionalPdf()
+        state = state.copy(screen = Screen.VISIT, visitId = visit.id, selectedClientId = visit.clientId, notice = null)
+    }
+
     fun selectProfessionalBook(key: ProfessionalBookKey) {
         if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || !key.valid()) return
+        if (state.visitId != null && key.kind != ProfessionalRegisterKind.ACTS) return
         discardProfessionalPdf()
         state = state.copy(professionalBook = key, notice = null)
     }
 
     fun addProfessionalEntry(entry: ProfessionalEntry) {
         if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || entry.key != state.professionalBook || !entry.valid()) return
-        if (entry.corrections.isNotEmpty()) return
+        if (entry.corrections.isNotEmpty() || entry.sessionId != state.visitId) return
         accessRegister(Screen.PROFESSIONAL_REGISTERS, change = { current ->
             val entries = current.professionalEntries
             val sameEntry = entries.firstOrNull { it.id == entry.id }
             if (sameEntry == entry) current else {
                 val updated = entries + entry
                 if (!updated.validProfessionalEntries()) throw ProfessionalRegisterConflict()
-                current.copy(professionalEntries = updated)
+                current.copy(professionalEntries = updated).also {
+                    if (!it.hasValidProfessionalLinks()) throw ProfessionalRegisterConflict()
+                }
             }
         }) { register ->
             state.copy(register = register, busy = false, notice = "Poziția nr. ${entry.number} a fost salvată.")
@@ -151,6 +172,7 @@ class SessionViewModel(
 
     fun requestProfessionalPdf(openPicker: (String) -> Unit) {
         if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || professionalPdfBook != null) return
+        if (state.visitId != null) return
         val key = state.professionalBook
         if (state.register.professionalEntries.none { it.key == key }) return
         professionalPdfBook = key
@@ -203,6 +225,10 @@ class SessionViewModel(
 
     fun returnToCabinet() {
         if (state.busy) return
+        if (state.screen == Screen.PROFESSIONAL_REGISTERS && state.visitId != null) {
+            state = state.copy(screen = Screen.VISIT, notice = null)
+            return
+        }
         if (state.screen == Screen.VISIT && (state.pendingAttachment != null || importUri != null || state.selectedAttachment != null)) {
             clearBoya()
         } else if (state.screen in setOf(Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY, Screen.PROFESSIONAL_REGISTERS)) {

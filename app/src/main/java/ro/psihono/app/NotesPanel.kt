@@ -101,6 +101,21 @@ internal fun VisitPanel(state: SessionState, session: SessionViewModel, chooseBo
         return
     }
 
+    ContentCard {
+        Heading("Acte profesionale")
+        Action("Pregătește act pentru ședință", { session.openActsForVisit() }, enabled = !state.busy)
+        val actCounts = state.register.professionalEntries.filter { it.sessionId == visit.id }.groupingBy { it.key }.eachCount()
+        actCounts.keys.sortedWith(compareByDescending(ProfessionalBookKey::year).thenByDescending(ProfessionalBookKey::volume))
+            .forEach { book ->
+                val count = when (val size = actCounts.getValue(book)) {
+                    1 -> "1 poziție"
+                    else -> "$size poziții"
+                }
+                Action("Cartea ${book.volume}/${book.year} · $count", { session.openActsForVisit(book) },
+                    outlined = true, enabled = !state.busy)
+            }
+    }
+
     visit.checkIn?.let { ContentCard { CheckInSummary(it, visit.observationDate()) } }
     visit.worksheets.forEach { answer -> ContentCard { WorksheetSummary(answer) } }
     visit.sleepLogs.sortedByDescending(SleepLog::morning).forEach { log -> ContentCard { SleepSummary(log) } }

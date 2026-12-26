@@ -40,13 +40,15 @@ data class ProfessionalEntry(
     val date: LocalDate,
     val time: LocalTime?,
     val values: List<String>,
-    val corrections: List<ProfessionalCorrection> = emptyList()
+    val corrections: List<ProfessionalCorrection> = emptyList(),
+    val sessionId: String? = null
 ) {
     val original get() = ProfessionalDetails(date, time, values)
     val current get() = corrections.lastOrNull()?.details ?: original
 
     fun valid() = id.isNotBlank() && key.valid() && holder.isNotBlank() && holder.length <= 160 &&
         openedOn.year == key.year && number in 1..999999 && validDetails(original) &&
+        (sessionId == null || (sessionId.isNotBlank() && key.kind == ProfessionalRegisterKind.ACTS)) &&
         corrections.distinctBy { it.id }.size == corrections.size &&
         corrections.withIndex().all { (index, correction) ->
             val previous = corrections.getOrNull(index - 1)?.details ?: original

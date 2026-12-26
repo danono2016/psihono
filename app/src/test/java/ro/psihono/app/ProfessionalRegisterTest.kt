@@ -60,4 +60,23 @@ class ProfessionalRegisterTest {
             newer.withRestoredData(Register(professionalEntries = listOf(divergent)))
         }
     }
+
+    @Test
+    fun linkedActsRestoreWithTheirSessionAndRejectMissingOrReplacedLinks() {
+        val client = Client("client", "Client fictiv")
+        val visit = SessionEntry("visit", client.id, 100)
+        val linked = row.copy(sessionId = visit.id)
+        val register = Register(listOf(client), listOf(visit), professionalEntries = listOf(linked))
+        assertTrue(linked.valid())
+        assertEquals(register, Register().withRestoredData(register))
+        assertThrows(BackupConflict::class.java) {
+            Register().withRestoredData(Register(professionalEntries = listOf(linked)))
+        }
+        assertThrows(BackupConflict::class.java) {
+            register.withRestoredData(register.copy(professionalEntries = listOf(row)))
+        }
+        assertFalse(row.copy(sessionId = " ").valid())
+        assertFalse(linked.copy(key = linked.key.copy(kind = ProfessionalRegisterKind.CONTRACTS), time = null,
+            values = listOf("Beneficiar", "", "Obiect", "")).valid())
+    }
 }

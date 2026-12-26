@@ -24,6 +24,9 @@ import java.util.UUID
 internal fun ProfessionalRegisters(state: SessionState, session: SessionViewModel, choosePdf: (String) -> Unit) {
     val book = state.professionalBook
     val rows = state.register.professionalEntries.filter { it.key == book }.sortedByDescending { it.number }
+    val visit = state.register.sessions.firstOrNull { it.id == state.visitId }
+    val client = state.register.clients.firstOrNull { it.id == visit?.clientId }
+    val visibleRows = if (visit == null) rows else rows.filter { it.sessionId == visit.id }
     var year by remember(book) { mutableStateOf(book.year.toString()) }
     var volume by remember(book) { mutableStateOf(book.volume.toString()) }
     var editorId by remember(book) { mutableStateOf<String?>(null) }
@@ -35,7 +38,14 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
     }
 
     PageTitle("Registre profesionale", "Versiune de test. Folosește date fictive.")
-    Action("Înapoi la Cabinet", session::returnToCabinet, outlined = true, enabled = !state.busy)
+    Action(if (visit == null) "Înapoi la Cabinet" else "Înapoi la ședință",
+        session::returnToCabinet, outlined = true, enabled = !state.busy)
+    if (visit != null && client != null) {
+        ContentCard {
+            Heading("Acte pentru această ședință")
+            Text("${client.name} · ${cabinetDate(visit.startedAt)}")
+        }
+    }
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se lucrează…")
     if (state.professionalExportReady) {
@@ -48,10 +58,12 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
     }
     val canSwitch = !state.busy && !state.professionalExportReady && editorId == null && correctionId == null
     ContentCard {
-        Heading("Alege registrul")
-        ProfessionalRegisterKind.entries.forEach { kind ->
-            Action(kind.title, { session.selectProfessionalBook(book.copy(kind = kind)) },
-                outlined = kind != book.kind, enabled = canSwitch)
+        Heading(if (visit == null) "Alege registrul" else "Alege cartea de acte profesionale")
+        if (visit == null) {
+            ProfessionalRegisterKind.entries.forEach { kind ->
+                Action(kind.title, { session.selectProfessionalBook(book.copy(kind = kind)) },
+                    outlined = kind != book.kind, enabled = canSwitch)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RegistryField(year, { year = it }, "An", 4, canSwitch, modifier = Modifier.weight(1f), numeric = true)
@@ -64,16 +76,24 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
     ContentCard {
         Heading("${book.kind.title} · Cartea ${book.volume}/${book.year}")
         rows.firstOrNull()?.let { Text("${it.holder} · deschisă la ${it.openedOn}") }
-        Text(if (rows.isEmpty()) "Cartea este goală." else "Poziții înregistrate: ${rows.size}")
-        Action("Adaugă poziție", { editorId = UUID.randomUUID().toString() }, enabled = canSwitch)
-        Action("Alege destinația PDF", { session.requestProfessionalPdf(choosePdf) }, outlined = true,
-            enabled = canSwitch && rows.isNotEmpty())
+        if (visit == null) {
+            Text(if (rows.isEmpty()) "Cartea este goală." else "Poziții înregistrate: ${rows.size}")
+        } else {
+            Text(if (visibleRows.isEmpty()) "Ședința nu are poziții în această carte." else "Poziții pentru ședință: ${visibleRows.size}")
+        }
+        Action(if (visit == null) "Adaugă poziție" else "Adaugă act pentru ședință",
+            { editorId = UUID.randomUUID().toString() }, enabled = canSwitch)
+        if (visit == null) {
+            Action("Alege destinația PDF", { session.requestProfessionalPdf(choosePdf) }, outlined = true,
+                enabled = canSwitch && rows.isNotEmpty())
+        }
     }
 
     editorId?.let { id ->
-        ProfessionalEntryEditor(id, book, rows, state.busy, save = session::addProfessionalEntry) { editorId = null }
+        ProfessionalEntryEditor(id, book, rows, state.busy, visit = visit, beneficiary = client?.name,
+            save = session::addProfessionalEntry) { editorId = null }
     }
-    rows.forEach { entry ->
+    visibleRows.forEach { entry ->
         ContentCard {
             val current = entry.current
             val label = "Nr. ${entry.number} · ${current.date} ${current.time ?: ""}".trim()
@@ -97,6 +117,9 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
                     EntryDetails(book.kind, entry.original)
                 }
                 Action("Rectifică poziția", { correctionId = UUID.randomUUID().toString() }, outlined = true, enabled = canSwitch)
+                if (visit == null && entry.sessionId != null) {
+                    Action("Deschide ședința asociată", { session.openActVisit(entry) }, outlined = true, enabled = canSwitch)
+                }
             }
         }
         val revisionId = correctionId
@@ -117,31 +140,41 @@ private fun EntryDetails(kind: ProfessionalRegisterKind, details: ProfessionalDe
 
 @Composable
 private fun ProfessionalEntryEditor(id: String, book: ProfessionalBookKey, rows: List<ProfessionalEntry>, busy: Boolean,
+                                    visit: SessionEntry? = null,
+                                    beneficiary: String? = null,
                                     rectifying: ProfessionalEntry? = null,
                                     save: ((ProfessionalEntry) -> Unit)? = null,
                                     saveCorrection: ((ProfessionalCorrection) -> Unit)? = null,
                                     close: () -> Unit) {
     val previous = rows.firstOrNull()
     val today = LocalDate.now()
-    val defaultDate = if (today.year == book.year) today else LocalDate.of(book.year, 1, 1)
+    val defaultDate = when {
+        today.year == book.year -> today.toString()
+        visit != null -> ""
+        else -> LocalDate.of(book.year, 1, 1).toString()
+    }
     var holder by remember(id) { mutableStateOf(previous?.holder.orEmpty()) }
-    var opened by remember(id) { mutableStateOf((previous?.openedOn ?: defaultDate).toString()) }
+    var opened by remember(id) { mutableStateOf(previous?.openedOn?.toString() ?: defaultDate) }
     var number by remember(id) { mutableStateOf(((previous?.number ?: 0) + 1).toString()) }
     val current = rectifying?.current
-    var date by remember(id) { mutableStateOf((current?.date ?: defaultDate).toString()) }
+    var date by remember(id) { mutableStateOf(current?.date?.toString() ?: defaultDate) }
     val hasTime = book.kind == ProfessionalRegisterKind.ACTS
     var time by remember(id) { mutableStateOf((current?.time ?: LocalTime.now().truncatedTo(ChronoUnit.MINUTES)).toString()) }
-    var values by remember(id) { mutableStateOf(current?.values ?: List(book.kind.columns.size) { "" }) }
+    var values by remember(id) { mutableStateOf(current?.values ?: List(book.kind.columns.size) { index ->
+        if (index == 0) beneficiary.orEmpty() else ""
+    }) }
     var reason by remember(id) { mutableStateOf("") }
     val openedOn = runCatching { LocalDate.parse(opened) }.getOrNull()
     val entryDate = runCatching { LocalDate.parse(date) }.getOrNull()
     val entryTime = if (hasTime) runCatching { LocalTime.parse(time) }.getOrNull() else null
     val entry = if (openedOn != null && entryDate != null) {
-        ProfessionalEntry(id, book, holder.trim(), openedOn, number.toIntOrNull() ?: 0, entryDate, entryTime, values.map(String::trim))
+        ProfessionalEntry(id, book, holder.trim(), openedOn, number.toIntOrNull() ?: 0, entryDate, entryTime,
+            values.map(String::trim), sessionId = visit?.id ?: rectifying?.sessionId)
     } else null
     val details = entry?.original
     ContentCard {
         Heading(if (rectifying == null) "Poziție nouă" else "Rectifică poziția nr. ${rectifying.number}")
+        if (visit != null) Text("Verifică numele preluat și completează data de înregistrare a actului.")
         if (previous == null) {
             RegistryField(holder, { holder = it }, book.kind.holderLabel, 160, !busy)
             RegistryField(opened, { opened = it }, "Data deschiderii (AAAA-LL-ZZ)", 10, !busy)

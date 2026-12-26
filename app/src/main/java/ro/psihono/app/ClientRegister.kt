@@ -45,7 +45,12 @@ data class Register(
         mergeRows(attachments, restored.attachments, BoyaAttachment::id),
         mergeRows(homework, restored.homework, HomeworkAssignment::id),
         mergeProfessionalEntries(professionalEntries, restored.professionalEntries)
-    )
+    ).also { if (!it.hasValidProfessionalLinks()) throw BackupConflict() }
+
+    fun hasValidProfessionalLinks(): Boolean {
+        val sessionIds = sessions.mapTo(mutableSetOf(), SessionEntry::id)
+        return professionalEntries.all { it.sessionId == null || it.sessionId in sessionIds }
+    }
 
     private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
         val merged = local.associateBy(id).toMutableMap()
@@ -221,6 +226,7 @@ internal object RegisterCodec {
                     .put("holder", entry.holder).put("openedOn", entry.openedOn.toString())
                     .put("number", entry.number).put("date", entry.date.toString())
                     .put("time", entry.time?.toString()).put("values", JSONArray(entry.values))
+                    .put("sessionId", entry.sessionId)
                     .put("corrections", JSONArray().apply {
                         entry.corrections.forEach { correction ->
                             val details = correction.details
@@ -332,11 +338,13 @@ internal object RegisterCodec {
                     val correction = corrections.getJSONObject(correctionIndex)
                     ProfessionalCorrection(correction.getString("id"), correction.getLong("recordedAt"),
                         correction.getString("reason"), professionalDetails(correction))
-                }
+                },
+                sessionId = if (row.isNull("sessionId")) null else row.getString("sessionId")
             )
         }
         require(professionalEntries.validProfessionalEntries())
         return Register(people, appointments, savedNotes, savedAttachments, savedHomework, professionalEntries).also { register ->
+            require(register.hasValidProfessionalLinks())
             appointments.forEach { session ->
                 session.followUp?.let { require(register.mayFollowUp(session.clientId, it.step, session.id)) }
             }
