@@ -6,20 +6,24 @@ Scop: varietate reală a mecanismelor metaforice, nu doar înlocuirea obiectelor
 
 | Card | Motiv central | Procedeu principal |
 |---|---|---|
-| 01 Pragul | Încăpere, mare și umbră direcționată | Spațiu imposibil, prag, umbră divergentă |
+| 01 (retras) Pragul | Încăpere, mare și umbră direcționată | Spațiu imposibil, prag, umbră divergentă |
+| 01 (actual) Adăpostul cu dinți | Umbrelă cu dinți de porțelan pe margine | Hibridizare funcțională, inversarea relației protecție–amenințare, prim-plan |
 | 02 Scara imposibilă | Scară care devine foaie | Metamorfoză materială, perspectivă imposibilă |
 | 03 Lumea din interior | Vas de sticlă cu arbore și nori | Microcosmos în recipient, umbră transformată |
-| 04 Firul roșu | Pietre suspendate legate prin fir | Inversarea gravitației, legătură disproporționată |
+| 04 Firul roșu (revizuit) | Pietre suspendate legate prin cordon roșu masiv și om vizibil | Inversarea gravitației, legătură disproporționată, contrast cromatic major |
 | 05 Portalul diferit | Șir de cadre cu deschidere oblică | Repetiție și excepție geometrică |
 | 06 Circuitul apei | Caneluri concentrice și arc de apă | Circuit repetitiv și ocolirea lui |
 | 07 Oglinda fără reflexie | Oglinzi către alte încăperi | Reflexie imposibilă, recursivitate |
 | 08 Sfera desprinsă | Boluri și sferă în afara locului | Serie ordonată, element absent/deplasat |
-| 09 Câmpul de atracție | Magnet și păsări | Hibridizare, forță invizibilă, individ desprins de grup |
+| 09 (retras) Câmpul de atracție | Magnet și păsări | Hibridizare, forță invizibilă, individ desprins de grup |
+| 09 (actual) Telefonul care se consumă | Telefon vintage cu cablu introdus în propriul cadran | Recursivitate funcțională a unui obiect, circuit autoreferențial, scară mare |
 | 10 Refugiul lichid | Fotoliu și pânză care devine râu | Metamorfoză materială, contrast termic |
-| 11 Lumea din cochilie | Coajă cu peisaj interior | Lume în interiorul unui obiect, contrast cromatic |
+| 11 (retras) Lumea din cochilie | Coajă cu peisaj interior | Lume în interiorul unui obiect, contrast cromatic |
+| 11 (actual) Fructul cu cheie | Pară cu cheie mecanică de întoarcere | Juxtapunere organic–mecanic, hibridizare funcțională |
 | 12 Balanța invizibilă | Balanță cu pânză și sferă luminoasă | Disproporție a greutății percepute, comparație |
-| 13 Grădina din zăpadă | Covor devenit grădină | Metamorfoză, contrast sezonier |
-| 14 Sunetul nevăzut | Pian care se dispersează în frunze | Dispersie și metamorfoză |
+| 13 Grădina din zăpadă (revizuit) | Covor vintage al cărui desen devine flori vii, la prim-plan | Metamorfoză între reprezentare bidimensională și obiect, contrast sezonier și cromatic |
+| 14 (retras) Sunetul nevăzut | Pian care se dispersează în frunze | Dispersie și metamorfoză |
+| 14 (actual) Pensula de cărămidă | Pensulă cu cărămizi în locul perilor | Substituție materială care contrazice funcția, prim-plan |
 | 15 Barca cu lună | Barcă pe uscat cu apă și reflexie interioară | Inversare recipient–mediu, reflexie imposibilă |
 | 16 (retras) Umbra vie | Cămașă cu umbră de pești | Metamorfoza umbrei + individ desprins de grup; repetă mecanismul cardului 09, detaliu periferic prea mic |
 | 16 (actual) Aproape de atingere | Mână și relief de mână în ceramică | Paradox tactil, relief concav/convex ca relație între două suprafețe, prim-plan |
@@ -70,3 +74,11 @@ Evaluare directă a PNG-urilor integrale și a planșelor cu miniaturi de 120 ×
 | 16 Aproape de atingere | PĂSTRARE | Ambele forme mari și vizibile la 120 px; procedeu tactil diferit. |
 
 Rezumat: 10 păstrate, 2 de optimizat, 4 de înlocuit. Deciziile sunt recomandări editoriale, nu înlocuiri executate; nicio imagine nu a fost modificată prin audit. Nu s-au efectuat teste pe dispozitiv sau cu clienți.
+
+## Reviziile executate — primele patru categorii
+
+Auditul inițial a fost implementat: 01, 09, 11 și 14 au fost înlocuite prin concepte noi, 04 și 13 recompuse/optimizate. Celelalte 10 carduri rămân conform verdictului editorial anterior. Vechile imagini înlocuite nu mai apar în colecția activă, dar sunt păstrate în istoricul Git.
+
+Toate cele 16 imagini active au rezoluția verificată 1086 × 1448 px, PNG original. Au fost inspectate în planșe la 120 × 160 px și 180 × 240 px după revizie. Cele șase noi au paradoxul central vizibil și cromatica mai intensă, cu patină vintage fină; contrastul lor cu imaginile mai temperate rămâne intenționat pentru diversitatea colecției. Nu s-au efectuat teste de utilizare pe tableta HONOR sau evaluare empirică cu clienți. Primele patru categorii sunt finalizate editorial, 16 din 60 de imagini.
+
+Pentru viitor: hibridizarea funcțională, materialele imposibile în obiecte de uz comun și compozițiile de natură moartă în prim-plan au fost acum folosite de mai multe ori. Nu le transforma într-un nou șablon; alternează cu tehnici perceptive, compoziții medii, alte registre emoționale și construcții absurde originale.
