@@ -36,4 +36,28 @@ class ProfessionalRegisterTest {
         assertEquals(listOf(row, nextBook),
             local.withRestoredData(Register(professionalEntries = listOf(nextBook))).professionalEntries)
     }
+
+    @Test
+    fun rejectsCorrectionsWithoutReasonOrChange() {
+        val revision = ProfessionalCorrection("first", 1, "Corecție", row.original.copy(time = LocalTime.NOON))
+        assertTrue(row.copy(corrections = listOf(revision)).valid())
+        assertFalse(row.copy(corrections = listOf(revision.copy(reason = " "))).valid())
+        assertFalse(row.copy(corrections = listOf(revision.copy(details = row.original))).valid())
+        assertFalse(row.copy(corrections = listOf(revision, revision.copy(id = "again"))).valid())
+    }
+
+    @Test
+    fun restoreKeepsTheLongerCompatibleHistoryAndRejectsDivergentCorrections() {
+        val revision = ProfessionalCorrection("first", 1, "Corecție", row.original.copy(time = LocalTime.NOON))
+        val corrected = row.copy(corrections = listOf(revision))
+        val local = Register(professionalEntries = listOf(row))
+        val newer = Register(professionalEntries = listOf(corrected))
+        assertEquals(newer, local.withRestoredData(newer))
+        assertEquals(newer, newer.withRestoredData(local))
+        assertEquals(newer, newer.withRestoredData(newer))
+        val divergent = corrected.copy(corrections = listOf(revision.copy(id = "else", reason = "Alt motiv")))
+        assertThrows(BackupConflict::class.java) {
+            newer.withRestoredData(Register(professionalEntries = listOf(divergent)))
+        }
+    }
 }

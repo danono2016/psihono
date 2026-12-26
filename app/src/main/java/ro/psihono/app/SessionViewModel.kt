@@ -117,6 +117,7 @@ class SessionViewModel(
 
     fun addProfessionalEntry(entry: ProfessionalEntry) {
         if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || entry.key != state.professionalBook || !entry.valid()) return
+        if (entry.corrections.isNotEmpty()) return
         accessRegister(Screen.PROFESSIONAL_REGISTERS, change = { current ->
             val entries = current.professionalEntries
             val sameEntry = entries.firstOrNull { it.id == entry.id }
@@ -127,6 +128,24 @@ class SessionViewModel(
             }
         }) { register ->
             state.copy(register = register, busy = false, notice = "Poziția nr. ${entry.number} a fost salvată.")
+        }
+    }
+
+    fun correctProfessionalEntry(entry: ProfessionalEntry, correction: ProfessionalCorrection) {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || entry.key != state.professionalBook) return
+        val updated = entry.copy(corrections = entry.corrections + correction)
+        if (!updated.valid()) return
+        accessRegister(Screen.PROFESSIONAL_REGISTERS, change = { current ->
+            val saved = current.professionalEntries.firstOrNull { it.id == entry.id }
+            when (saved) {
+                updated -> current
+                entry -> current.copy(professionalEntries = current.professionalEntries.map {
+                    if (it.id == entry.id) updated else it
+                })
+                else -> throw ProfessionalCorrectionConflict()
+            }
+        }) { register ->
+            state.copy(register = register, busy = false, notice = "Rectificarea poziției nr. ${entry.number} a fost salvată.")
         }
     }
 
@@ -814,6 +833,7 @@ class SessionViewModel(
                     val message = when {
                         failure is BackupConflict -> "Copia și Cabinetul conțin versiuni diferite ale acelorași date. Restaurarea a fost oprită."
                         failure is ProfessionalRegisterConflict -> "Numărul este deja folosit sau datele cărții diferă. Verifică poziția și încearcă din nou."
+                        failure is ProfessionalCorrectionConflict -> "Poziția a fost modificată între timp. Redeschide registrul pentru a vedea ultima versiune."
                         failure is ProfessionalPdfFailure -> "PDF-ul nu a putut fi scris. Alege din nou destinația."
                         backupMode == BackupMode.IMPORT -> "Restaurarea nu a reușit. Verifică fișierul și cheia de recuperare."
                         backupMode == BackupMode.EXPORT -> "Copia nu a putut fi scrisă sau verificată. Încearcă din nou."

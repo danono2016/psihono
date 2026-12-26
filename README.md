@@ -15,6 +15,8 @@ Versiunea `0.1.0-alpha07` deschide Teste cu o grilă de 15 clase, pe 3 coloane �
 
 Versiunea `0.1.0-alpha08` adaugă în Cabinet registrele de acte profesionale, contracte și corespondență, cu stocare criptată și export PDF de probă pe carte. [Ghidul Cabinetului](docs/CABINET.md)
 
+Versiunea `0.1.0-alpha09` adaugă rectificări motivate, cu istoric păstrat în Cabinet, în backup și în PDF-ul de probă. [Ghidul Cabinetului](docs/CABINET.md)
+
 Fluxul Cabinet–Teste folosește check-in-ul Emoții. Psihologul alege clientul, pornește activitatea, iar la final decide dacă păstrează răspunsurile în istoricul ședinței. O ședință neîncheiată rămâne temporară. Modul demonstrativ se deschide separat.
 
 Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Backupul portabil include și temele atribuite, jurnalele de somn, notițele, fișierele BOYA importate și fișele salvate cu revizuirile lor. [Importul BOYA și backupul](docs/CABINET.md)

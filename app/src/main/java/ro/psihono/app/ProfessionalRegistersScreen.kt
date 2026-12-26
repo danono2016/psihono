@@ -28,8 +28,10 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
     var volume by remember(book) { mutableStateOf(book.volume.toString()) }
     var editorId by remember(book) { mutableStateOf<String?>(null) }
     var expandedId by remember(book) { mutableStateOf<String?>(null) }
-    LaunchedEffect(rows, editorId) {
+    var correctionId by remember(book) { mutableStateOf<String?>(null) }
+    LaunchedEffect(rows, editorId, correctionId) {
         if (rows.any { it.id == editorId }) editorId = null
+        if (rows.any { row -> row.corrections.any { it.id == correctionId } }) correctionId = null
     }
 
     PageTitle("Registre profesionale", "Versiune de test. Folosește date fictive.")
@@ -44,7 +46,7 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
             Action("Renunță la export", session::discardProfessionalPdf, outlined = true, enabled = !state.busy)
         }
     }
-    val canSwitch = !state.busy && !state.professionalExportReady && editorId == null
+    val canSwitch = !state.busy && !state.professionalExportReady && editorId == null && correctionId == null
     ContentCard {
         Heading("Alege registrul")
         ProfessionalRegisterKind.entries.forEach { kind ->
@@ -69,49 +71,82 @@ internal fun ProfessionalRegisters(state: SessionState, session: SessionViewMode
     }
 
     editorId?.let { id ->
-        ProfessionalEntryEditor(id, book, rows, state.busy, session::addProfessionalEntry) { editorId = null }
+        ProfessionalEntryEditor(id, book, rows, state.busy, save = session::addProfessionalEntry) { editorId = null }
     }
     rows.forEach { entry ->
         ContentCard {
-            val label = "Nr. ${entry.number} · ${entry.date} ${entry.time ?: ""}".trim()
+            val current = entry.current
+            val label = "Nr. ${entry.number} · ${current.date} ${current.time ?: ""}".trim()
             Heading(label)
-            Text(entry.values.first())
+            Text(current.values.first())
+            if (entry.corrections.isNotEmpty()) Text("Poziție rectificată")
             val expanded = expandedId == entry.id
             Action(if (expanded) "Ascunde poziția" else "Vezi poziția", { expandedId = if (expanded) null else entry.id },
-                outlined = true, enabled = !state.busy)
-            if (expanded) book.kind.columns.zip(entry.values).forEach { (field, value) ->
-                if (value.isNotEmpty()) Text("${field.label} · $value")
+                outlined = true, enabled = !state.busy && correctionId == null)
+            if (expanded && correctionId == null) {
+                if (entry.corrections.isNotEmpty()) Heading("Date curente")
+                EntryDetails(book.kind, current)
+                if (entry.corrections.isNotEmpty()) {
+                    Heading("Istoricul rectificărilor")
+                    entry.corrections.asReversed().forEachIndexed { index, correction ->
+                        Heading("Rectificarea ${entry.corrections.size - index} · ${cabinetDate(correction.recordedAt)}")
+                        Text("Motiv: ${correction.reason}")
+                        if (index != 0) EntryDetails(book.kind, correction.details)
+                    }
+                    Heading("Poziția inițială")
+                    EntryDetails(book.kind, entry.original)
+                }
+                Action("Rectifică poziția", { correctionId = UUID.randomUUID().toString() }, outlined = true, enabled = canSwitch)
             }
+        }
+        val revisionId = correctionId
+        if (expandedId == entry.id && revisionId != null) {
+            ProfessionalEntryEditor(revisionId, book, rows, state.busy, rectifying = entry,
+                saveCorrection = { session.correctProfessionalEntry(entry, it) }) { correctionId = null }
         }
     }
 }
 
 @Composable
+private fun EntryDetails(kind: ProfessionalRegisterKind, details: ProfessionalDetails) {
+    Text("Data și ora înregistrării: ${details.date} ${details.time ?: ""}".trimEnd())
+    kind.columns.zip(details.values).forEach { (field, value) ->
+        if (value.isNotEmpty()) Text("${field.label} · $value")
+    }
+}
+
+@Composable
 private fun ProfessionalEntryEditor(id: String, book: ProfessionalBookKey, rows: List<ProfessionalEntry>, busy: Boolean,
-                                    save: (ProfessionalEntry) -> Unit, close: () -> Unit) {
+                                    rectifying: ProfessionalEntry? = null,
+                                    save: ((ProfessionalEntry) -> Unit)? = null,
+                                    saveCorrection: ((ProfessionalCorrection) -> Unit)? = null,
+                                    close: () -> Unit) {
     val previous = rows.firstOrNull()
     val today = LocalDate.now()
     val defaultDate = if (today.year == book.year) today else LocalDate.of(book.year, 1, 1)
     var holder by remember(id) { mutableStateOf(previous?.holder.orEmpty()) }
     var opened by remember(id) { mutableStateOf((previous?.openedOn ?: defaultDate).toString()) }
     var number by remember(id) { mutableStateOf(((previous?.number ?: 0) + 1).toString()) }
-    var date by remember(id) { mutableStateOf(defaultDate.toString()) }
+    val current = rectifying?.current
+    var date by remember(id) { mutableStateOf((current?.date ?: defaultDate).toString()) }
     val hasTime = book.kind == ProfessionalRegisterKind.ACTS
-    var time by remember(id) { mutableStateOf(LocalTime.now().truncatedTo(ChronoUnit.MINUTES).toString()) }
-    var values by remember(id) { mutableStateOf(List(book.kind.columns.size) { "" }) }
+    var time by remember(id) { mutableStateOf((current?.time ?: LocalTime.now().truncatedTo(ChronoUnit.MINUTES)).toString()) }
+    var values by remember(id) { mutableStateOf(current?.values ?: List(book.kind.columns.size) { "" }) }
+    var reason by remember(id) { mutableStateOf("") }
     val openedOn = runCatching { LocalDate.parse(opened) }.getOrNull()
     val entryDate = runCatching { LocalDate.parse(date) }.getOrNull()
     val entryTime = if (hasTime) runCatching { LocalTime.parse(time) }.getOrNull() else null
     val entry = if (openedOn != null && entryDate != null) {
         ProfessionalEntry(id, book, holder.trim(), openedOn, number.toIntOrNull() ?: 0, entryDate, entryTime, values.map(String::trim))
     } else null
+    val details = entry?.original
     ContentCard {
-        Heading("Poziție nouă")
+        Heading(if (rectifying == null) "Poziție nouă" else "Rectifică poziția nr. ${rectifying.number}")
         if (previous == null) {
             RegistryField(holder, { holder = it }, book.kind.holderLabel, 160, !busy)
             RegistryField(opened, { opened = it }, "Data deschiderii (AAAA-LL-ZZ)", 10, !busy)
         }
-        RegistryField(number, { number = it }, "Număr de înregistrare", 6, !busy, numeric = true)
+        if (rectifying == null) RegistryField(number, { number = it }, "Număr de înregistrare", 6, !busy, numeric = true)
         RegistryField(date, { date = it }, "Data înregistrării (AAAA-LL-ZZ)", 10, !busy)
         if (hasTime) RegistryField(time, { time = it }, "Ora înregistrării (HH:MM)", 5, !busy)
         book.kind.columns.forEachIndexed { index, field ->
@@ -123,11 +158,20 @@ private fun ProfessionalEntryEditor(id: String, book: ProfessionalBookKey, rows:
                 }, field.label + if (field.required) " *" else "", ProfessionalEntry.MAX_FIELD, !busy, multiline = true)
             }
         }
-        Text("Câmpurile marcate cu * sunt obligatorii. Poziția salvată rămâne în registru.")
-        val unique = rows.none { it.number == entry?.number }
-        if (!unique) Text("Numărul de înregistrare este deja folosit în această carte.")
-        Action("Salvează poziția", { entry?.let(save) }, enabled = !busy && unique && entry?.valid() == true)
-        Action("Renunță la poziție", close, outlined = true, enabled = !busy)
+        if (rectifying == null) {
+            Text("Câmpurile marcate cu * sunt obligatorii. Poziția salvată rămâne în registru.")
+            val unique = rows.none { it.number == entry?.number }
+            if (!unique) Text("Numărul de înregistrare este deja folosit în această carte.")
+            Action("Salvează poziția", { entry?.let { save?.invoke(it) } }, enabled = !busy && unique && entry?.valid() == true)
+            Action("Renunță la poziție", close, outlined = true, enabled = !busy)
+        } else {
+            RegistryField(reason, { reason = it }, "Motivul rectificării *", ProfessionalCorrection.MAX_REASON, !busy, multiline = true)
+            val valid = details != null && rectifying.validDetails(details) && details != current && reason.isNotBlank()
+            Action("Salvează rectificarea", {
+                details?.let { saveCorrection?.invoke(ProfessionalCorrection(id, System.currentTimeMillis(), reason.trim(), it)) }
+            }, enabled = !busy && valid)
+            Action("Renunță la rectificare", close, outlined = true, enabled = !busy)
+        }
     }
 }
 

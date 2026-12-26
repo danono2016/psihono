@@ -11,6 +11,8 @@ import android.text.TextPaint
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import java.io.OutputStream
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 internal object ProfessionalRegisterPdf {
@@ -22,6 +24,7 @@ internal object ProfessionalRegisterPdf {
     private const val CELL_PADDING = 6
     private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.uuuu")
     private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+    private val correctionDateFormat = DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm")
 
     fun write(rows: List<ProfessionalEntry>, output: OutputStream) {
         require(rows.isNotEmpty() && rows.validProfessionalEntries())
@@ -62,11 +65,8 @@ internal object ProfessionalRegisterPdf {
             }
 
             drawHeader()
-            rows.sortedBy { it.number }.forEach { row ->
-                val dateAndNumber = listOfNotNull("Nr. ${row.number}", row.date.format(dateFormat), row.time?.format(timeFormat))
-                    .joinToString("\n")
-                val values = listOf(dateAndNumber) + row.values.map { it.replace(Regex("\\s+"), " ") }
-                val cells = values.mapIndexed { index, value -> layout(value, body, widths[index] - 2 * CELL_PADDING) }
+            fun writeRow(values: List<String>, cellWidths: List<Int>) {
+                val cells = values.mapIndexed { index, value -> layout(value, body, cellWidths[index] - 2 * CELL_PADDING) }
                 val height = cells.maxOf { it.height }
                 val pageCapacity = TABLE_BOTTOM - TABLE_TOP - headerHeight - 2 * CELL_PADDING
                 var offset = 0
@@ -85,7 +85,7 @@ internal object ProfessionalRegisterPdf {
                         }
                     if (end > offset) {
                         val fragmentHeight = end - offset + 2 * CELL_PADDING
-                        drawCells(page.canvas, widths, cells, top, fragmentHeight, offset, rule)
+                        drawCells(page.canvas, cellWidths, cells, top, fragmentHeight, offset, rule)
                         top += fragmentHeight
                         offset = end
                     }
@@ -96,12 +96,29 @@ internal object ProfessionalRegisterPdf {
                     }
                 }
             }
+            fun writeDetails(label: String, details: ProfessionalDetails) {
+                val registration = listOfNotNull(label, details.date.format(dateFormat), details.time?.format(timeFormat))
+                    .joinToString("\n")
+                writeRow(listOf(registration) + details.values.map(::compact), widths)
+            }
+            rows.sortedBy { it.number }.forEach { row ->
+                val number = "Nr. ${row.number}"
+                writeDetails(if (row.corrections.isEmpty()) number else "$number\nInițială", row.original)
+                row.corrections.forEachIndexed { index, correction ->
+                    val date = Instant.ofEpochMilli(correction.recordedAt).atZone(ZoneId.systemDefault()).format(correctionDateFormat)
+                    val label = "Rectificarea ${index + 1} · poziția ${row.number}"
+                    writeRow(listOf("$label · $date · Motiv: ${compact(correction.reason)}"), listOf(widths.sum()))
+                    writeDetails("$number\nRectificarea ${index + 1}", correction.details)
+                }
+            }
             finishPage()
             document.writeTo(output)
         } finally {
             document.close()
         }
     }
+
+    private fun compact(text: String) = text.replace(Regex("\\s+"), " ")
 
     private fun layout(text: String, paint: TextPaint, width: Int): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, paint, width).setIncludePad(false)

@@ -39,12 +39,27 @@ data class ProfessionalEntry(
     val number: Int,
     val date: LocalDate,
     val time: LocalTime?,
-    val values: List<String>
+    val values: List<String>,
+    val corrections: List<ProfessionalCorrection> = emptyList()
 ) {
+    val original get() = ProfessionalDetails(date, time, values)
+    val current get() = corrections.lastOrNull()?.details ?: original
+
     fun valid() = id.isNotBlank() && key.valid() && holder.isNotBlank() && holder.length <= 160 &&
-        openedOn.year == key.year && date.year == key.year && date >= openedOn && number in 1..999999 &&
-        (time != null) == (key.kind == ProfessionalRegisterKind.ACTS) && values.size == key.kind.columns.size &&
-        values.zip(key.kind.columns).withIndex().all { (index, pair) ->
+        openedOn.year == key.year && number in 1..999999 && validDetails(original) &&
+        corrections.distinctBy { it.id }.size == corrections.size &&
+        corrections.withIndex().all { (index, correction) ->
+            val previous = corrections.getOrNull(index - 1)?.details ?: original
+            correction.id.isNotBlank() && correction.recordedAt > 0 &&
+                correction.reason.isNotBlank() && correction.reason.length <= ProfessionalCorrection.MAX_REASON &&
+                correction.details != previous && validDetails(correction.details)
+        }
+
+    fun validDetails(details: ProfessionalDetails) =
+        details.date.year == key.year && details.date >= openedOn &&
+        (details.time != null) == (key.kind == ProfessionalRegisterKind.ACTS) &&
+        details.values.size == key.kind.columns.size &&
+        details.values.zip(key.kind.columns).withIndex().all { (index, pair) ->
             val (value, field) = pair
             value.length <= MAX_FIELD && (!field.required || value.isNotBlank()) &&
                 (key.kind != ProfessionalRegisterKind.ACTS || index != SIGNATURE_INDEX || value.isEmpty())
@@ -56,6 +71,30 @@ data class ProfessionalEntry(
     }
 }
 
+data class ProfessionalDetails(val date: LocalDate, val time: LocalTime?, val values: List<String>)
+
+data class ProfessionalCorrection(val id: String, val recordedAt: Long, val reason: String, val details: ProfessionalDetails) {
+    companion object {
+        const val MAX_REASON = 280
+    }
+}
+
+internal fun mergeProfessionalEntries(local: List<ProfessionalEntry>, restored: List<ProfessionalEntry>): List<ProfessionalEntry> {
+    val merged = local.associateBy { it.id }.toMutableMap()
+    restored.forEach { incoming ->
+        val existing = merged[incoming.id]
+        if (existing == null) {
+            merged[incoming.id] = incoming
+        } else {
+            if (existing.copy(corrections = emptyList()) != incoming.copy(corrections = emptyList())) throw BackupConflict()
+            val shared = minOf(existing.corrections.size, incoming.corrections.size)
+            if (existing.corrections.take(shared) != incoming.corrections.take(shared)) throw BackupConflict()
+            if (incoming.corrections.size > existing.corrections.size) merged[incoming.id] = incoming
+        }
+    }
+    return merged.values.toList().also { if (!it.validProfessionalEntries()) throw BackupConflict() }
+}
+
 internal fun List<ProfessionalEntry>.validProfessionalEntries(): Boolean =
     all(ProfessionalEntry::valid) && distinctBy { it.id }.size == size &&
         groupBy { it.key }.values.all { book ->
@@ -65,4 +104,5 @@ internal fun List<ProfessionalEntry>.validProfessionalEntries(): Boolean =
         }
 
 internal class ProfessionalRegisterConflict : Exception()
+internal class ProfessionalCorrectionConflict : Exception()
 internal class ProfessionalPdfFailure(cause: Throwable) : Exception(cause)

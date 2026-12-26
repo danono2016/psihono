@@ -44,8 +44,8 @@ data class Register(
         mergeRows(notes, restored.notes, CabinetNote::id),
         mergeRows(attachments, restored.attachments, BoyaAttachment::id),
         mergeRows(homework, restored.homework, HomeworkAssignment::id),
-        mergeRows(professionalEntries, restored.professionalEntries, ProfessionalEntry::id)
-    ).also { if (!it.professionalEntries.validProfessionalEntries()) throw BackupConflict() }
+        mergeProfessionalEntries(professionalEntries, restored.professionalEntries)
+    )
 
     private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
         val merged = local.associateBy(id).toMutableMap()
@@ -220,7 +220,15 @@ internal object RegisterCodec {
                     .put("year", entry.key.year).put("volume", entry.key.volume)
                     .put("holder", entry.holder).put("openedOn", entry.openedOn.toString())
                     .put("number", entry.number).put("date", entry.date.toString())
-                    .put("time", entry.time?.toString()).put("values", JSONArray(entry.values)))
+                    .put("time", entry.time?.toString()).put("values", JSONArray(entry.values))
+                    .put("corrections", JSONArray().apply {
+                        entry.corrections.forEach { correction ->
+                            val details = correction.details
+                            put(JSONObject().put("id", correction.id).put("recordedAt", correction.recordedAt)
+                                .put("reason", correction.reason).put("date", details.date.toString())
+                                .put("time", details.time?.toString()).put("values", JSONArray(details.values)))
+                        }
+                    }))
             }
         })
     }
@@ -313,13 +321,18 @@ internal object RegisterCodec {
         val entries = json.optJSONArray("professionalEntries") ?: JSONArray()
         val professionalEntries = List(entries.length()) { index ->
             val row = entries.getJSONObject(index)
-            val values = row.getJSONArray("values")
+            val details = professionalDetails(row)
+            val corrections = row.optJSONArray("corrections") ?: JSONArray()
             ProfessionalEntry(
                 row.getString("id"),
                 ProfessionalBookKey(ProfessionalRegisterKind.valueOf(row.getString("kind")), row.getInt("year"), row.getInt("volume")),
                 row.getString("holder"), LocalDate.parse(row.getString("openedOn")), row.getInt("number"),
-                LocalDate.parse(row.getString("date")), if (row.isNull("time")) null else LocalTime.parse(row.getString("time")),
-                List(values.length()) { values.getString(it) }
+                details.date, details.time, details.values,
+                List(corrections.length()) { correctionIndex ->
+                    val correction = corrections.getJSONObject(correctionIndex)
+                    ProfessionalCorrection(correction.getString("id"), correction.getLong("recordedAt"),
+                        correction.getString("reason"), professionalDetails(correction))
+                }
             )
         }
         require(professionalEntries.validProfessionalEntries())
@@ -328,5 +341,12 @@ internal object RegisterCodec {
                 session.followUp?.let { require(register.mayFollowUp(session.clientId, it.step, session.id)) }
             }
         }
+    }
+
+    private fun professionalDetails(row: JSONObject): ProfessionalDetails {
+        val values = row.getJSONArray("values")
+        return ProfessionalDetails(LocalDate.parse(row.getString("date")),
+            if (row.isNull("time")) null else LocalTime.parse(row.getString("time")),
+            List(values.length()) { values.getString(it) })
     }
 }
