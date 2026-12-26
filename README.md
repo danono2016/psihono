@@ -3,6 +3,7 @@
 Aplicație Android în limba română pentru tabletă, cu modulele **Teste** pentru lucru cu clientul și **Cabinet** pentru activitatea psihologului.
 
 - [Structura produsului și ordinea propusă de dezvoltare](docs/STRUCTURA_PRODUS.md)
+- [Auditul celor 18 categorii din Teste și recomandările de extindere](docs/AUDIT_INSTRUMENTE.md)
 - [Cabinet — registre profesionale, ședințe și notițe](docs/CABINET.md)
 - [Analiza funcțională inițială](docs/ANALIZA_FUNCTIONALA.md)
 - [Caietul de sarcini al prototipului instalat](docs/CAIET_DE_SARCINI_MVP.md)

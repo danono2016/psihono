@@ -23,6 +23,8 @@ Schiță de produs pentru aprobarea structurii și a ordinii de implementare. Di
 
 ## 3. Grila modulului Teste
 
+Pentru revizuirea priorităților și fișele suplimentare, vezi [auditul instrumentelor](AUDIT_INSTRUMENTE.md). Auditul propune o ordine de dezvoltare pe baza surselor și a rolului fiecărui instrument în ședință.
+
 Antetul folosește numele **Psiho Studio** și eticheta **Teste**. Păstrăm subtitlul „Instrumentar psihoterapeutic”, cele trei coloane în portret și ordinea plăcilor din [conceptul vizual](design/concept.png). Pe ecran îngust sau cu text mărit, grila poate trece la două coloane. În peisaj, Cabinet poate afișa lista și detaliile alăturat. Disponibilitatea fiecărei plăci este vizibilă în buildurile de test, iar fiecare instrument se activează după ce trece proba etapei lui.
 
 | Coloană 1 | Coloană 2 | Coloană 3 |
