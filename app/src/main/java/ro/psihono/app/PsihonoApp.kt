@@ -21,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -165,48 +164,30 @@ private fun CheckInCard(open: () -> Unit, label: String, modifier: Modifier = Mo
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CheckInScreen(state: SessionState, session: SessionViewModel) {
-    var showHints by remember { mutableStateOf(false) }
+    var rateCustom by remember { mutableStateOf(false) }
     PageTitle(
         if (state.demo) "Check-in demonstrativ" else "Cum te simți acum?",
         if (state.demo) "Folosește răspunsuri fictive pentru probă." else "Poți alege mai multe emoții sau poți lăsa un răspuns necompletat."
     )
-    Action(if (showHints) "Închide ghidul emoțiilor" else "Ghidul emoțiilor", { showHints = !showHints }, outlined = true)
-    if (showHints) EmotionGuide(state.checkIn.emotions, session::toggleEmotion)
-    ContentCard {
-        Heading("Ce simți acum?")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Emotion.entries.forEach { emotion ->
-                FilterChip(
-                    selected = emotion in state.checkIn.emotions,
-                    onClick = { session.toggleEmotion(emotion) },
-                    label = { Text(emotion.label) },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                )
-            }
-        }
-    }
-    if (!showHints) {
-        ContentCard {
-            Heading("Intensitate generală")
-            Text("De la 0, deloc, la 10, foarte intens.")
-            RatingChoices(state.checkIn.intensity, session::setIntensity)
-        }
-    }
+    EmotionGuide(state.checkIn, session::toggleEmotion, session::setEmotionRating)
     ContentCard {
         Heading("În cuvintele tale")
         OutlinedTextField(state.checkIn.customEmotion, {
             session.setCheckInText(it.take(CheckIn.MAX_EMOTION), state.checkIn.context)
         }, label = { Text("Altă emoție, opțional") }, modifier = Modifier.fillMaxWidth(),
             singleLine = true, keyboardOptions = nameKeyboard)
+        if (state.checkIn.customEmotion.isNotBlank()) {
+            Action("Intensitate · ${state.checkIn.customEmotion.trim().withRating(state.checkIn.customRating)}",
+                { rateCustom = !rateCustom }, outlined = true)
+            if (rateCustom) RatingChoices(state.checkIn.customRating, minimum = 1) { session.setEmotionRating(null, it) }
+        }
         OutlinedTextField(state.checkIn.context, {
             session.setCheckInText(state.checkIn.customEmotion, it.take(CheckIn.MAX_CONTEXT))
         }, label = { Text("Ce se întâmplă acum? Opțional") }, modifier = Modifier.fillMaxWidth(),
             maxLines = 4, keyboardOptions = nameKeyboard)
     }
-    if (!showHints) EmotionIntensityCard(state.checkIn, session::setEmotionRating)
     ObservationDateField(state.checkIn.observedOn ?: LocalDate.now(), session::setCheckInDate)
 }
 

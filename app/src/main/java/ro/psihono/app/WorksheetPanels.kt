@@ -98,9 +98,9 @@ internal fun FollowUpPanel(state: SessionState, session: SessionViewModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RatingChoices(selected: Int?, pick: (Int?) -> Unit) {
+internal fun RatingChoices(selected: Int?, minimum: Int = 0, pick: (Int?) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        (0..10).forEach { value ->
+        (minimum..10).forEach { value ->
             FilterChip(selected = selected == value, onClick = { pick(value) }, label = { Text(value.toString()) },
                 modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp))
         }

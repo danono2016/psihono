@@ -7,8 +7,8 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 internal object BackupEnvelope {
-    private val version = byteArrayOf(0x50, 0x53, 0x42, 9)
-    private val supportedVersions = (1..9).map { number -> version.copyOf().apply { this[lastIndex] = number.toByte() } }
+    private val version = byteArrayOf(0x50, 0x53, 0x42, 10)
+    private val supportedVersions = (1..10).map { number -> version.copyOf().apply { this[lastIndex] = number.toByte() } }
     private const val KEY_BYTES = 32
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128

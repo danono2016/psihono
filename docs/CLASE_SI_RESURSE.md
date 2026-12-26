@@ -12,7 +12,7 @@
 
 Organizarea folosește clasele din filmotecă pentru a găsi instrumente și materiale de lucru. **Toate instrumentele** deschide repertoriul general. Fișele salvate dintr-o clasă păstrează contextul în care au fost începute. O fișă de același tip este completată o dată per ședință în această versiune.
 
-**Emoții** permite selectarea mai multor emoții, inclusiv o formulare proprie. În **Intensitatea fiecărei emoții**, alege emoția și o valoare între 0 și 10. Când răspunsurile sunt păstrate, rezumatul datat leagă fiecare intensitate completată de emoția ei. Valoarea 0 rămâne distinctă de un câmp lăsat liber.
+**Emoții** are taburi individuale, grupate în **De bază · Plutchik** și **Alte trăiri**. Fiecare tab oferă o definiție în limbaj simplu, un exemplu cotidian, expresii și posibile senzații în corp. Poți răsfoi taburile și apoi nota în pagina emoției o intensitate de la 1 la 10 sau o poți adăuga fără notă. Poți completa și o emoție în cuvinte proprii. Rezumatul datat afișează pe câte un rând fiecare emoție și nota ei, dacă a fost completată. O valoare generală deja salvată în edițiile anterioare apare ca atare, separat de intensitățile individuale.
 
 Șapte clase au primit fișe dedicate. Descrierea lor, sursele clinice și distribuția filmelor se găsesc în [auditul celor 15 clase](AUDIT_INSTRUMENTE.md).
 

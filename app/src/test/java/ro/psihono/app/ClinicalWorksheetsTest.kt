@@ -69,37 +69,31 @@ class ClinicalWorksheetsTest {
     }
 
     @Test
-    fun checkInSummaryUsesTheChosenDateAndDistinguishesZeroFromNoRating() {
-        val model = SessionViewModel()
-        model.startDemo()
+    fun checkInSummaryShowsLegacyRatingsWithoutAssigningThemToSelectedEmotions() {
         val date = LocalDate.of(2026, 12, 12)
-        model.setCheckInDate(date)
-        assertFalse(model.state.checkIn.hasAnswers)
-        model.toggleEmotion(Emotion.JOY)
-        model.toggleEmotion(Emotion.WORRY)
-        model.setIntensity(0)
-        val answer = model.state.checkIn
-        assertEquals(date, answer.observedOn)
+        val answer = CheckIn(setOf(Emotion.JOY, Emotion.WORRY, Emotion.FEAR), intensity = 3,
+            observedOn = date, emotionRatings = mapOf(Emotion.FEAR to 0))
         val text = answer.summaryText(date)
         assertTrue(text.contains("12 decembrie 2026"))
-        assertTrue(text.contains("bucurie și îngrijorare"))
-        assertTrue(text.contains("0 din 10"))
-        assertTrue(answer.copy(intensity = null).summaryText(date).contains("a rămas necompletată"))
+        assertTrue(text.contains("Bucurie (intensitate necompletată)"))
+        assertTrue(text.contains("Îngrijorare (intensitate necompletată)"))
+        assertTrue(text.contains("Teamă (0 din 10)"))
+        assertTrue(text.contains("Scor general din versiunea anterioară (3 din 10)"))
     }
 
     @Test
-    fun individualRatingsKeepZeroAndAreClearedWhenTheEmotionIsRemoved() {
+    fun individualRatingsStaySeparateAndAreClearedWhenTheEmotionIsRemoved() {
         val model = SessionViewModel()
         model.startDemo()
         model.toggleEmotion(Emotion.JOY)
         model.toggleEmotion(Emotion.WORRY)
-        model.setEmotionRating(Emotion.JOY, 0)
+        model.setEmotionRating(Emotion.JOY, 1)
         model.setEmotionRating(Emotion.WORRY, 7)
         model.setCheckInText("Nostalgie", "")
         model.setEmotionRating(null, 3)
         val summary = model.state.checkIn.summaryText(LocalDate.of(2026, 12, 12))
-        assertTrue(summary.contains("bucurie (0 din 10)"))
-        assertTrue(summary.contains("îngrijorare (7 din 10)"))
+        assertTrue(summary.contains("Bucurie (1 din 10)"))
+        assertTrue(summary.contains("Îngrijorare (7 din 10)"))
         assertTrue(summary.contains("Nostalgie (3 din 10)"))
         model.toggleEmotion(Emotion.JOY)
         model.toggleEmotion(Emotion.JOY)

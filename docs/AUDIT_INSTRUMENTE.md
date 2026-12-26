@@ -22,7 +22,15 @@ Am verificat ce fișe se pot deschide din fiecare clasă, cele 10 modele de teme
 | Relaționare și incluziune | **Participare și bariere** mută atenția spre ce poate fi schimbat în context. Temele permit explorarea sprijinului, a accesibilității și a apartenenței. | 3 |
 | Distorsiuni cognitive | Cogniții și Rezolvarea de probleme dau un traseu pentru fapte, ipoteze și alternative. Temele pregătesc discuția pe exemple concrete. | 3 |
 
-În `0.1.0-alpha12`, intensitățile individuale apar în rezumatul datat pentru emoțiile selectate, inclusiv pentru o emoție introdusă de client. Intensitatea generală rămâne disponibilă pentru continuitatea observațiilor. Fișele adăugate sunt suport pentru conversație și documentare. Validarea clinică și previzionarea titlurilor rămân activități distincte.
+Intensitățile individuale apar în rezumatul datat pentru emoțiile selectate, inclusiv pentru o emoție introdusă de client. Fișele adăugate sunt suport pentru conversație și documentare. Validarea clinică și previzionarea titlurilor rămân activități distincte.
+
+### Clasificarea emoțiilor pentru ghid
+
+- **Ekman** oferă un punct de pornire pentru șase familii studiate prin expresii faciale. Linia aceasta de cercetare ajută la alegerea unor termeni familiari, iar fișele din aplicație folosesc autoobservarea. [Ekman, 1992](https://sanlab.psych.ucla.edu/wp-content/uploads/sites/31/2016/03/Ekman-1992-An-argument-for-basic-emotions.pdf)
+- **Plutchik** propune opt familii în roata sa. Primul grup de taburi din Psiho Studio le prezintă pe toate, de la bucurie și tristețe la dezgust, surpriză, încredere și anticipare. Grupul **Alte trăiri** păstrează calmul, rușinea, confuzia, ușurarea, îngrijorarea, vinovăția, singurătatea și dezamăgirea pentru vocabularul cotidian. [Plutchik, 2001](https://motricidadehumana.org/wp-content/uploads/2019/11/the_nature_of_emotions_plutchik_2001.pdf)
+- **Roata de la Geneva** este un instrument de autoevaluare cu 20 de familii, care acceptă mai multe emoții și intensități într-un răspuns. Într-un alt tip de studiu, **Cowen și Keltner** au identificat 27 de categorii în autoevaluările făcute după vizionarea unor clipuri, cu treceri între categorii. Aceste rezultate susțin folosirea unui vocabular flexibil și posibilitatea de a nota mai multe emoții simultan. [Universitatea din Geneva](https://www.unige.ch/cisa/gew) · [Cowen și Keltner, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5617253/)
+
+Interfața, exemplele și scala 1–10 sunt alegeri de produs pentru autoobservare. Psiho Studio nu administrează instrumentul Geneva. Un scor istoric general se păstrează ca valoare separată; fără note individuale salvate, aplicația nu poate ști ce intensitate aparținea fiecărei emoții.
 
 ## Concluzia auditului inițial
 

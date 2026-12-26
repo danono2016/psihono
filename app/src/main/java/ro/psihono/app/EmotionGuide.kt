@@ -1,6 +1,9 @@
 package ro.psihono.app
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -35,27 +38,73 @@ enum class Emotion(val label: String, val explanation: String, val example: Stri
     LONELINESS("Singurătate", "Simți că îți lipsește apropierea sau legătura cu cineva, chiar dacă ai oameni în jur.",
         "Ai avut o zi dificilă și ai vrea să vorbești cu cineva care să te asculte.", "Poți simți un gol, oboseală sau dorința de a căuta contact cu cineva."),
     DISAPPOINTMENT("Dezamăgire", "Ceva la care ai sperat s-a întâmplat altfel decât îți doreai.",
-        "Aștepți cu bucurie o întâlnire, iar ea se anulează în ultimul moment.", "Poți simți că îți scade energia sau că îți vine să oftezi.")
+        "Aștepți cu bucurie o întâlnire, iar ea se anulează în ultimul moment.", "Poți simți că îți scade energia sau că îți vine să oftezi."),
+    DISGUST("Dezgust", "Ceva îți provoacă o respingere puternică și îți vine să te ferești de acel lucru.",
+        "Deschizi o cutie cu mâncare alterată și o îndepărtezi imediat.", "Poți strâmba nasul, întoarce capul sau simți greață."),
+    SURPRISE("Surpriză", "Ceva neașteptat îți întrerupe pentru o clipă firul gândurilor și îți atrage atenția.",
+        "Intri într-o cameră și găsești acolo un prieten pe care îl credeai în alt oraș.", "Poți face ochii mari, ridica sprâncenele sau te poți opri pentru o clipă."),
+    TRUST("Încredere", "Simți că te poți baza pe cineva ori că poți împărtăși ceva cu acea persoană.",
+        "Îi spui unui prieten despre o greșeală fiindcă, de obicei, te ascultă cu respect.", "Poți simți mai puțină încordare și îți poate veni mai ușor să vorbești."),
+    ANTICIPATION("Anticipare", "Atenția ți se îndreaptă spre ceva ce urmează și începi să te pregătești.",
+        "Urmează să începi o activitate nouă și te gândești ce vei avea nevoie în prima zi.", "Poți simți energie, nerăbdare sau o ușoară tensiune.");
+
+    val expressions: String get() = when (this) {
+        CALM -> "„Mă simt liniștit.” · „Pot să iau lucrurile pe rând.”"
+        JOY -> "„Ce bine îmi pare!” · „Îmi vine să împărtășesc vestea.”"
+        SADNESS -> "„Îmi lipsește.” · „Simt că mă apasă.”"
+        FEAR -> "„M-am speriat.” · „Simt nevoia să mă îndepărtez.”"
+        ANGER -> "„M-a înfuriat ce s-a întâmplat.” · „Asta mi-a încălcat o limită.”"
+        SHAME -> "„Îmi vine să mă ascund.” · „Mi-a fost rușine să mai vorbesc.”"
+        CONFUSION -> "„Nu mai știu ce să cred.” · „Am nevoie de un moment să înțeleg.”"
+        RELIEF -> "„Mi s-a luat o piatră de pe inimă.” · „Parcă respir din nou.”"
+        WORRY -> "„Mă tot gândesc ce-ar putea merge prost.” · „Îmi fac griji pentru mâine.”"
+        GUILT -> "„Îmi pare rău că am făcut asta.” · „Aș vrea să repar ce s-a întâmplat.”"
+        LONELINESS -> "„Mi-ar prinde bine să vorbesc cu cineva.” · „Mă simt singur chiar și aici.”"
+        DISAPPOINTMENT -> "„Mă așteptam la altceva.” · „Îmi pare rău că nu a ieșit cum speram.”"
+        DISGUST -> "„Mi se întoarce stomacul.” · „Îmi vine să mă feresc.”"
+        SURPRISE -> "„Nu mă așteptam la asta!” · „M-a luat prin surprindere.”"
+        TRUST -> "„Simt că mă pot baza pe tine.” · „Îmi vine să îți spun ce s-a întâmplat.”"
+        ANTICIPATION -> "„Mă pregătesc pentru ce urmează.” · „Sunt cu gândul la ce o să se întâmple.”"
+    }
+
+    companion object {
+        val basic = listOf(JOY, SADNESS, FEAR, ANGER, DISGUST, SURPRISE, TRUST, ANTICIPATION)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EmotionGuide(selected: Set<Emotion>, toggle: (Emotion) -> Unit) {
-    var emotion by remember { mutableStateOf(Emotion.CALM) }
-    PrimaryScrollableTabRow(selectedTabIndex = emotion.ordinal, edgePadding = 0.dp) {
-        Emotion.entries.forEach { entry ->
-            Tab(selected = emotion == entry, onClick = { emotion = entry }, text = { Text(entry.label) })
+internal fun EmotionGuide(checkIn: CheckIn, toggle: (Emotion) -> Unit, rate: (Emotion, Int?) -> Unit) {
+    var emotion by remember { mutableStateOf(Emotion.JOY) }
+    val basic = emotion in Emotion.basic
+    val other = Emotion.entries.filterNot { it in Emotion.basic }
+    val tabs = if (basic) Emotion.basic else other
+    val selected = checkIn.emotionLabels()
+    if (selected.isNotEmpty()) Text("În rezumat · ${selected.joinToString(", ")}")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = basic, onClick = { if (!basic) emotion = Emotion.JOY }, label = { Text("De bază · Plutchik") })
+        FilterChip(selected = !basic, onClick = { if (basic) emotion = Emotion.CALM }, label = { Text("Alte trăiri") })
+    }
+    PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(emotion), edgePadding = 0.dp) {
+        tabs.forEach { entry ->
+            Tab(selected = emotion == entry, onClick = { emotion = entry },
+                text = { Text(entry.label.withRating(checkIn.emotionRatings[entry])) })
         }
     }
     ContentCard {
         Heading(emotion.label)
+        Heading("Ce înseamnă")
         Text(emotion.explanation)
-        Heading("Un exemplu")
+        Heading("Exemplu din viața de zi cu zi")
         Text(emotion.example)
-        Heading("Ce ai putea observa")
+        Heading("Cum ai putea spune")
+        Text(emotion.expressions)
+        Heading("Cum se poate simți în corp")
         Text(emotion.body)
-        Text("Poți simți emoția și în alte feluri.")
-        val chosen = emotion in selected
-        Action(if (chosen) "Scoate din selecție" else "Simt și eu asta", { toggle(emotion) }, outlined = chosen)
+        Heading("Intensitate · ${emotion.label}")
+        Text("1 înseamnă foarte slabă. 10 înseamnă foarte intensă.")
+        RatingChoices(checkIn.emotionRatings[emotion], minimum = 1) { rate(emotion, it) }
+        val chosen = emotion in checkIn.emotions
+        Action(if (chosen) "Scoate din rezumat" else "Adaugă la rezumat", { toggle(emotion) }, outlined = chosen)
     }
 }

@@ -65,8 +65,9 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
             entries.forEach { entry ->
                 Text(cabinetDate(entry.startedAt))
                 entry.checkIn?.let { checkIn ->
-                    if (checkIn.emotions.isNotEmpty()) Text(checkIn.emotions.joinToString(", ") { it.label })
-                    checkIn.intensity?.let { Text("Intensitate $it din 10") }
+                    val emotions = checkIn.emotionLabels()
+                    if (emotions.isNotEmpty()) Text(emotions.joinToString(", "))
+                    checkIn.intensity?.let { Text("Scor general anterior ($it din 10)") }
                 }
                 Action("Deschide ședința", { session.openVisit(entry.id) }, outlined = true, enabled = !state.busy)
             }

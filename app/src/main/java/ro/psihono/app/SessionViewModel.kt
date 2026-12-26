@@ -35,10 +35,10 @@ data class CheckIn(
     fun withObservationDate(fallback: LocalDate): CheckIn = if (observedOn == null) copy(observedOn = fallback) else this
 
     fun withEmotionRating(emotion: Emotion?, value: Int?): CheckIn {
-        require(value == null || value in 0..10)
+        require(value == null || value in 1..10)
         if (emotion == null) return if (customEmotion.isNotBlank()) copy(customRating = value) else this
-        if (emotion !in emotions) return this
-        return copy(emotionRatings = if (value == null) emotionRatings - emotion else emotionRatings + (emotion to value))
+        return if (value == null) copy(emotionRatings = emotionRatings - emotion)
+        else copy(emotions = emotions + emotion, emotionRatings = emotionRatings + (emotion to value))
     }
 
     companion object {
@@ -714,13 +714,6 @@ class SessionViewModel(
         val next = if (emotion in selected) selected - emotion else selected + emotion
         state = state.copy(checkIn = state.checkIn.copy(emotions = next,
             emotionRatings = state.checkIn.emotionRatings.filterKeys { it in next }).withObservationDate(LocalDate.now()))
-    }
-
-    fun setIntensity(value: Int?) {
-        require(value == null || value in 0..10)
-        if (state.screen == Screen.CLIENT) {
-            state = state.copy(checkIn = state.checkIn.copy(intensity = value).withObservationDate(LocalDate.now()))
-        }
     }
 
     fun setCheckInText(customEmotion: String, context: String) {

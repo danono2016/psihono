@@ -8,13 +8,15 @@ import org.junit.Test
 
 class SessionViewModelTest {
     @Test
-    fun explicitZeroIsDistinctFromMissingIntensity() {
+    fun individualRatingAddsTheEmotionAndClearingKeepsItSelected() {
         val model = clientSession()
-        assertNull(model.state.checkIn.intensity)
-        model.setIntensity(0)
-        assertEquals(0, model.state.checkIn.intensity)
-        model.setIntensity(null)
-        assertNull(model.state.checkIn.intensity)
+        assertNull(model.state.checkIn.emotionRatings[Emotion.JOY])
+        model.setEmotionRating(Emotion.JOY, 1)
+        assertEquals(1, model.state.checkIn.emotionRatings[Emotion.JOY])
+        assertTrue(Emotion.JOY in model.state.checkIn.emotions)
+        model.setEmotionRating(Emotion.JOY, null)
+        assertNull(model.state.checkIn.emotionRatings[Emotion.JOY])
+        assertTrue(Emotion.JOY in model.state.checkIn.emotions)
     }
 
     @Test
@@ -47,21 +49,21 @@ class SessionViewModelTest {
     @Test
     fun returningFromBackgroundRequiresUnlockBeforeResumingClient() {
         val model = clientSession()
-        model.setIntensity(7)
+        model.setEmotionRating(Emotion.JOY, 7)
         model.protectForBackground()
         assertEquals(Screen.LOCKED, model.state.screen)
-        model.setIntensity(4)
+        model.setEmotionRating(Emotion.JOY, 4)
         model.startAuthentication()
         model.authenticationFinished(true)
         assertEquals(Screen.CLIENT, model.state.screen)
-        assertEquals(7, model.state.checkIn.intensity)
+        assertEquals(7, model.state.checkIn.emotionRatings[Emotion.JOY])
     }
 
     @Test
     fun endingSessionClearsResponsesAndInvalidatesPendingUnlock() {
         val model = clientSession()
         model.toggleEmotion(Emotion.JOY)
-        model.setIntensity(8)
+        model.setEmotionRating(Emotion.JOY, 8)
         model.requestReview()
         model.startAuthentication()
         model.endSession()
