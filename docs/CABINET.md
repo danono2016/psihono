@@ -23,6 +23,12 @@ Registrul actelor profesionale se ține electronic și pe hârtie. Pentru tipăr
 - **Adaugă transcriere** inserează textul pregătit de psiholog prin lipire sau import de fișier `.txt`. Pentru o conversație din cabinet, psihologul alege ședința și confirmă asocierea. Transcrierea rămâne accesibilă din istoricul ședinței, lângă observațiile și ideile sale, cu textul importat păstrat ca sursă și un spațiu editabil pentru sinteză și idei de lucru. Funcția se limitează la preluarea textului.
 - Transcrierile și notițele atașate ședințelor se păstrează în spațiul protejat, cu stocare locală criptată și copii de siguranță criptate care pot fi restaurate. Exportul registrelor cuprinde rubricile profesionale, iar includerea unei transcrieri într-un export cere o acțiune explicită.
 
+### Integrarea BOYA Notra / Boya OS
+
+Psihologul înregistrează și transcrie în Boya OS, apoi folosește **Partajează → Psihotest Studio** când aplicația oferă partajare Android sau salvează exportul `.txt` și alege **Importă din BOYA** în Cabinet. După deblocare, vede o previzualizare, alege ședința și confirmă. Textul păstrează diacriticele și orice etichete de vorbitori prezente în export. Același fișier poate fi preluat de pe tabletă chiar dacă partajarea directă nu apare în Boya OS.
+
+Alegerea exportului local ține Cabinetul independent de contul BOYA și de sincronizarea cu servicii terțe. Boya OS poate procesa audio în cloud pentru funcții AI, inclusiv transcrierea. Fluxul de integrare se verifică pe un export fictiv de pe modelul folosit în cabinet. [Export și prelucrare în Boya OS](https://www.boyamic.com/support/faq/89) · [Ghidul BOYA Notra](https://boyaos.com/en-ie/products/boya-notra)
+
 Punctul 39 din Codul deontologic cere permisiunea clientului sau a reprezentantului legal înainte de înregistrarea audio/video. Punctele 40–42 și art. 47 din normele de aplicare ale Legii nr. 213/2004 cer protejarea datelor profesionale și păstrarea în condiții de siguranță a materialelor enumerate, inclusiv însemnările și înregistrările, cel puțin 10 ani de la încheierea relației profesionale, dacă legea nu prevede mai mult. [Codul deontologic, secțiunea E](https://spital-obregia.ro/documents/2025/06/cod%20deontologic%20psihologi.pdf#page=11) · [Normele metodologice, art. 47](https://legis.medleg.ro/legislatie/2005-norma-legii-exercitarea)
 
 ## Criterii de verificare
