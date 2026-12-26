@@ -20,12 +20,16 @@ Registrul actelor profesionale se ține electronic și pe hârtie. Pentru tipăr
 ## Idei și notițe
 
 - **Notiță nouă** deschide un editor cu titlu opțional, salvare automată și căutare în titlu și text. Ideile generale pot fi regăsite după dată sau etichetă, fără să fie nevoie de alegerea unui client.
-- **Adaugă transcriere** inserează textul pregătit de psiholog prin lipire sau import de fișier `.txt`. Pentru o conversație din cabinet, psihologul alege ședința și confirmă asocierea. Transcrierea rămâne accesibilă din istoricul ședinței, lângă observațiile și ideile sale, cu textul importat păstrat ca sursă și un spațiu editabil pentru sinteză și idei de lucru. Funcția se limitează la preluarea textului.
+- **Notiță de ședință** se creează din detaliile unei ședințe încheiate. Sinteza rămâne editabilă, iar exporturile BOYA rămân accesibile alături de ea. Se poate căuta o notiță și fără a introduce diacritice.
 - Transcrierile și notițele atașate ședințelor se păstrează în spațiul protejat, cu stocare locală criptată și copii de siguranță criptate care pot fi restaurate. Exportul registrelor cuprinde rubricile profesionale, iar includerea unei transcrieri într-un export cere o acțiune explicită.
 
 ### Integrarea BOYA Notra / Boya OS
 
-Psihologul înregistrează și transcrie în Boya OS, apoi folosește **Partajează → Psiho Studio** când aplicația oferă partajare Android sau salvează exportul `.txt` și alege **Importă din BOYA** în Cabinet. După deblocare, vede o previzualizare, alege ședința și confirmă. Textul păstrează diacriticele și orice etichete de vorbitori prezente în export. Același fișier poate fi preluat de pe tabletă chiar dacă partajarea directă nu apare în Boya OS.
+1. În Boya OS, deschide înregistrarea. Exportă **transcrierea în TXT** sau **harta mentală în Markdown (.md)**, dacă opțiunea apare în versiunea BOYA folosită. Salvează fișierul local pe tabletă. [Formatele de export BOYA](https://boyaos.com/products/boya-notra-neo)
+2. În Psiho Studio, deschide **Cabinet → client → Istoricul ședințelor → Deschide ședința**. Alege **Importă transcrierea BOYA (.txt)** sau **Importă harta mentală BOYA (.md)** și selectează fișierul.
+3. La revenirea din selector, deblochează dacă ți se cere. Apasă **Previzualizează fișierul**, verifică numele clientului, data și conținutul și confirmă cu **Atașează la această ședință**. Același export importat din nou în aceeași ședință și la același tip rămâne o singură anexă.
+
+Harta importată apare ca schiță Markdown cu ierarhia din sursă. Psihologul o poate consulta pentru a regăsi temele și o poate confrunta cu transcrierea. Imaginea JPEG și partajarea directă prin **Trimite către Psiho Studio** sunt extensii ulterioare.
 
 Alegerea exportului local ține Cabinetul independent de contul BOYA și de sincronizarea cu servicii terțe. Boya OS poate procesa audio în cloud pentru funcții AI, inclusiv transcrierea. Fluxul de integrare se verifică pe un export fictiv de pe modelul folosit în cabinet. [Export și prelucrare în Boya OS](https://www.boyamic.com/support/faq/89) · [Ghidul BOYA Notra](https://boyaos.com/en-ie/products/boya-notra)
 
@@ -45,4 +49,4 @@ Punctul 39 din Codul deontologic cere permisiunea clientului sau a reprezentantu
 2. Salvează cheia de recuperare separat, de exemplu în managerul de parole. Apasă **Am păstrat cheia. Salvează copia**. Consideră copia gata după mesajul de confirmare a scrierii și verificării.
 3. Pe dispozitivul de destinație, configurează metoda de blocare a ecranului. Alege **Alege o copie de restaurat**, deschide fișierul, introdu cheia și confirmă. Datele noi se adaugă, intrările identice se recunosc, iar diferențele pentru același identificator opresc restaurarea completă, fără suprascriere.
 
-Fișierul din `0.1.0-alpha03` conține clienții și ședințele încheiate cu răspunsurile salvate. Cheia necesară restaurării este generată separat pentru fiecare copie și nu este înscrisă în fișier. Importul verifică cheia și integritatea datelor înainte să modifice registrul local. Limita în acest prototip este de 8 MiB per fișier. [Selectorul Android](https://developer.android.com/training/data-storage/shared/documents-files) · [AES-256-GCM în Android](https://developer.android.com/privacy-and-security/cryptography#choose-a-recommended-algorithm)
+Backupul din `0.1.0-alpha04` conține și notițele și fișierele BOYA. Versiunea curentă poate deschide copiile create de `0.1.0-alpha03`. Cheia necesară restaurării este generată separat pentru fiecare copie și nu este înscrisă în fișier. Importul verifică cheia și integritatea datelor înainte să modifice registrul local. Limita în prototip este de 8 MiB per copie și de 512 KiB per fișier BOYA. [Selectorul Android](https://developer.android.com/training/data-storage/shared/documents-files) · [AES-256-GCM în Android](https://developer.android.com/privacy-and-security/cryptography#choose-a-recommended-algorithm)

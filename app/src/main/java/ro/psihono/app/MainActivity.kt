@@ -16,7 +16,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 class MainActivity : ComponentActivity() {
     private val session by lazy {
         val factory = viewModelFactory {
-            initializer { SessionViewModel(ClientRegister(applicationContext), CabinetBackup(contentResolver)) }
+            initializer {
+                val context = applicationContext
+                val resolver = context.contentResolver
+                SessionViewModel(ClientRegister(context), CabinetBackup(resolver)) { uri ->
+                    checkNotNull(resolver.openInputStream(uri)).use(BoyaTranscript::read)
+                }
+            }
         }
         ViewModelProvider(this, factory)[SessionViewModel::class.java]
     }
@@ -30,12 +36,18 @@ class MainActivity : ComponentActivity() {
     private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
         session.backupDocumentSelected(BackupMode.IMPORT, it)
     }
+    private val openTranscript = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
+        session.boyaDocumentSelected(BoyaKind.TRANSCRIPT, it)
+    }
+    private val openMindMap = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
+        session.boyaDocumentSelected(BoyaKind.MIND_MAP, it)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
-        setContent { PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup) }
+        setContent { PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup, ::chooseBoya) }
     }
 
     override fun onStop() {
@@ -53,6 +65,11 @@ class MainActivity : ComponentActivity() {
             BackupMode.EXPORT -> createBackup.launch("Psiho-Studio-${java.time.LocalDate.now()}.psbackup")
             BackupMode.IMPORT -> openBackup.launch(arrayOf("*/*"))
         }
+    }
+
+    private fun chooseBoya(kind: BoyaKind) {
+        val picker = if (kind == BoyaKind.TRANSCRIPT) openTranscript else openMindMap
+        picker.launch(arrayOf("*/*"))
     }
 
     @Suppress("DEPRECATION")

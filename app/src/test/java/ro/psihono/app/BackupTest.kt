@@ -5,7 +5,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.util.Base64
 import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 class BackupTest {
     @Test
@@ -31,8 +35,23 @@ class BackupTest {
         val changed = record.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
         assertThrows(AEADBadTagException::class.java) { BackupEnvelope.decode(changed, key) }
         assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(record.copyOf(5), key) }
-        val unknownVersion = record.copyOf().apply { this[3] = 2 }
+        val unknownVersion = record.copyOf().apply { this[3] = 3 }
         assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(unknownVersion, key) }
+    }
+
+    @Test
+    fun previousBackupHeaderCanStillBeRestored() {
+        val rawKey = ByteArray(32) { it.toByte() }
+        val key = Base64.getUrlEncoder().withoutPadding().encodeToString(rawKey)
+        val header = byteArrayOf(0x50, 0x53, 0x42, 1)
+        val nonce = ByteArray(12) { (it + 32).toByte() }
+        val payload = """{"clients":[],"sessions":[]}""".encodeToByteArray()
+        val legacy = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(rawKey, "AES"), GCMParameterSpec(128, nonce))
+            updateAAD(header)
+        }.doFinal(payload)
+
+        assertArrayEquals(payload, BackupEnvelope.decode(header + nonce + legacy, key))
     }
 
     @Test

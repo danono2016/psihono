@@ -18,7 +18,7 @@ enum class Emotion(val label: String) {
     ANGER("Furie"), SHAME("Rușine"), CONFUSION("Confuzie"), RELIEF("Ușurare")
 }
 
-enum class Screen { HOME, CABINET, BACKUP, CATALOG, PREVIEW, CLIENT, REVIEW, LOCKED }
+enum class Screen { HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, CATALOG, PREVIEW, CLIENT, REVIEW, LOCKED }
 
 enum class BackupMode { EXPORT, IMPORT }
 
@@ -33,6 +33,12 @@ data class SessionState(
     val registeredVisit: Boolean = false,
     val cabinetLocked: Boolean = false,
     val backupMode: BackupMode? = null,
+    val visitId: String? = null,
+    val note: CabinetNote? = null,
+    val noteDirty: Boolean = false,
+    val selectedAttachment: BoyaAttachment? = null,
+    val pendingImportKind: BoyaKind? = null,
+    val pendingAttachment: BoyaAttachment? = null,
     val busy: Boolean = false,
     val notice: String? = null
 ) {
@@ -41,7 +47,8 @@ data class SessionState(
 
 class SessionViewModel(
     private val storage: RegisterStorage? = null,
-    private val backup: CabinetBackup? = null
+    private val backup: CabinetBackup? = null,
+    private val readBoya: ((Uri) -> String)? = null
 ) : ViewModel() {
     var state by mutableStateOf(SessionState())
         private set
@@ -53,6 +60,128 @@ class SessionViewModel(
     private var foreground = true
     private var backupUri: Uri? = null
     private var recoveryKey: String? = null
+    private var draft: CabinetNote? = null
+    private var noteReturn = Screen.NOTES
+    private var importUri: Uri? = null
+
+    fun openNotes() {
+        if (state.screen == Screen.CABINET && !state.busy) state = state.copy(screen = Screen.NOTES, notice = null)
+    }
+
+    fun openVisit(id: String) {
+        if (state.screen != Screen.CABINET || state.busy) return
+        if (state.register.sessions.none { it.id == id && it.clientId == state.selectedClientId }) return
+        state = state.copy(screen = Screen.VISIT, visitId = id, notice = null)
+    }
+
+    fun returnToCabinet() {
+        if (state.busy) return
+        if (state.screen == Screen.VISIT && (state.pendingAttachment != null || importUri != null || state.selectedAttachment != null)) {
+            clearBoya()
+        } else if (state.screen == Screen.NOTES || state.screen == Screen.VISIT) {
+            state = state.copy(screen = Screen.CABINET, visitId = null, notice = null)
+        }
+    }
+
+    fun openNote(id: String? = null) {
+        if (state.screen !in setOf(Screen.NOTES, Screen.VISIT) || state.busy) return
+        val saved = state.register.notes.firstOrNull { it.id == id }
+        if (id != null && saved == null) return
+        noteReturn = state.screen
+        draft = saved ?: CabinetNote(UUID.randomUUID().toString(), state.visitId, modifiedAt = System.currentTimeMillis())
+        state = state.copy(screen = Screen.NOTE, note = draft, noteDirty = false, notice = null)
+    }
+
+    fun editNote(title: String, body: String, tags: String) {
+        val current = state.note ?: return
+        if (state.screen != Screen.NOTE || state.busy) return
+        if (title == current.title && body == current.body && tags == current.tags) return
+        val updated = current.copy(title = title, body = body, tags = tags, modifiedAt = System.currentTimeMillis())
+        if (!updated.valid()) return
+        draft = updated
+        state = state.copy(note = updated, noteDirty = true, notice = null)
+    }
+
+    fun saveNote(close: Boolean = false) {
+        val note = state.note ?: return
+        if (state.screen != Screen.NOTE || state.busy) return
+        if (!state.noteDirty || (!note.hasContent && state.register.notes.none { it.id == note.id })) {
+            if (close) closeNote()
+            else state = state.copy(noteDirty = false)
+            return
+        }
+        accessRegister(Screen.NOTE, change = { register ->
+            require(note.sessionId == null || register.sessions.any { it.id == note.sessionId })
+            register.copy(notes = register.notes.filterNot { it.id == note.id } + note)
+        }) { register ->
+            val saved = state.copy(register = register, noteDirty = false, busy = false, notice = null)
+            if (close) exitNote(saved) else saved
+        }
+    }
+
+    private fun closeNote() {
+        state = exitNote(state)
+    }
+
+    private fun exitNote(current: SessionState): SessionState {
+        draft = null
+        return current.copy(screen = noteReturn, note = null, noteDirty = false, notice = null)
+    }
+
+    fun boyaDocumentSelected(kind: BoyaKind, uri: Uri?) {
+        if (uri == null || state.busy) return
+        if (state.screen != Screen.VISIT && protectedScreen != Screen.VISIT) return
+        importUri = uri
+        state = state.copy(pendingImportKind = kind, pendingAttachment = null, notice = null)
+    }
+
+    fun previewBoya() {
+        val uri = importUri ?: return
+        val kind = state.pendingImportKind ?: return
+        val visitId = state.visitId ?: return
+        val reader = readBoya ?: return
+        if (state.screen != Screen.VISIT || state.busy) return
+        val request = accessGeneration
+        state = state.copy(busy = true, notice = null)
+        viewModelScope.launch {
+            try {
+                val source = withContext(Dispatchers.IO) { reader(uri) }
+                if (request != accessGeneration) return@launch
+                val preview = BoyaAttachment(UUID.randomUUID().toString(), visitId, kind, source, System.currentTimeMillis())
+                state = state.copy(pendingAttachment = preview, busy = false)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (_: Exception) {
+                if (request != accessGeneration) return@launch
+                state = state.copy(busy = false, notice = "Fișierul nu poate fi citit. Alege un export text UTF-8 de maximum 512 KiB.")
+            }
+        }
+    }
+
+    fun confirmBoya() {
+        val attachment = state.pendingAttachment ?: return
+        if (state.screen != Screen.VISIT || state.busy || state.visitId != attachment.sessionId) return
+        val duplicate = state.register.attachments.any {
+            it.sessionId == attachment.sessionId && it.kind == attachment.kind && it.source == attachment.source
+        }
+        accessRegister(Screen.VISIT, change = { BoyaTranscript.attach(it, attachment) }) { register ->
+            importUri = null
+            val message = if (duplicate) "Fișierul este deja atașat acestei ședințe." else "Fișierul a fost atașat ședinței."
+            state.copy(register = register, pendingAttachment = null, pendingImportKind = null, busy = false, notice = message)
+        }
+    }
+
+    fun showBoya(id: String) {
+        if (state.screen != Screen.VISIT || state.busy) return
+        val attachment = state.register.attachments.firstOrNull { it.id == id && it.sessionId == state.visitId } ?: return
+        state = state.copy(selectedAttachment = attachment, notice = null)
+    }
+
+    fun clearBoya() {
+        if (state.screen != Screen.VISIT || state.busy) return
+        importUri = null
+        state = state.copy(pendingAttachment = null, pendingImportKind = null, selectedAttachment = null, notice = null)
+    }
 
     val exportRecoveryKey: String?
         get() = recoveryKey.takeIf { state.screen == Screen.BACKUP && state.backupMode == BackupMode.EXPORT }
@@ -212,7 +341,11 @@ class SessionViewModel(
     fun protectForBackground() {
         foreground = false
         when (state.screen) {
-            Screen.CABINET, Screen.BACKUP, Screen.PREVIEW, Screen.CLIENT, Screen.REVIEW -> protect(state.screen)
+            Screen.NOTE -> {
+                saveNote()
+                protect(Screen.NOTE)
+            }
+            Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PREVIEW, Screen.CLIENT, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG -> if (state.registeredVisit) protect(Screen.CATALOG)
             Screen.LOCKED -> if (state.busy) protect(checkNotNull(protectedScreen))
             Screen.HOME -> Unit
@@ -234,10 +367,13 @@ class SessionViewModel(
         authenticationPending = false
         val destination = protectedScreen
         if (approved && state.screen == Screen.LOCKED && destination != null) {
-            if (destination == Screen.CABINET) {
-                accessRegister(Screen.CABINET) { register ->
+            if (destination in setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT)) {
+                accessRegister(destination) { register ->
                     protectedScreen = null
-                    SessionState(screen = Screen.CABINET, register = register, selectedClientId = state.selectedClientId)
+                    val reopened = draft.takeIf { destination == Screen.NOTE }
+                    val saved = register.notes.firstOrNull { it.id == reopened?.id }
+                    state.copy(screen = destination, register = register, note = reopened, noteDirty = reopened != null && reopened != saved,
+                        cabinetLocked = false, busy = false, notice = null)
                 }
             } else {
                 protectedScreen = null
@@ -254,6 +390,8 @@ class SessionViewModel(
         activeVisit = null
         backupUri = null
         recoveryKey = null
+        draft = null
+        importUri = null
         state = SessionState()
     }
 
@@ -268,8 +406,11 @@ class SessionViewModel(
         state = state.copy(
             screen = Screen.LOCKED,
             register = Register(),
-            cabinetLocked = destination == Screen.CABINET || destination == Screen.BACKUP,
+            cabinetLocked = destination in setOf(Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.NOTE, Screen.VISIT),
             backupMode = state.backupMode.takeUnless { interruptedBackup },
+            note = null,
+            pendingAttachment = null,
+            selectedAttachment = null,
             busy = false,
             notice = null
         )
@@ -284,7 +425,9 @@ class SessionViewModel(
         withStorage(retryScreen, operation = {
             synchronized(registerLock) {
                 val current = registerStorage.read()
-                change?.invoke(current)?.also(registerStorage::write) ?: current
+                val updated = change?.invoke(current) ?: current
+                if (updated != current) registerStorage.write(updated)
+                updated
             }
         }, onSuccess = onSuccess)
     }

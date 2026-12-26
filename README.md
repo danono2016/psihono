@@ -9,11 +9,11 @@ Aplicație Android în limba română pentru tabletă, cu modulele **Teste** pen
 
 ## Prototipul curent
 
-Versiunea `0.1.0-alpha03` include backup și restaurare pentru clienți și ședințele încheiate. Din Cabinet, psihologul poate crea o copie criptată, păstra cheia de recuperare separat și folosi perechea pentru restaurare. La import, datele identice sunt recunoscute, cele noi sunt adăugate, iar conflictele opresc restaurarea. [Fluxul de backup](docs/CABINET.md#backup-și-restaurare)
+Versiunea `0.1.0-alpha04` adaugă idei cu salvare automată, notițe asociate unei ședințe și import BOYA pentru transcrieri TXT și hărți mentale Markdown. Fiecare fișier este previzualizat înainte de atașare, iar conținutul original rămâne separat de notițele editabile. [Importul BOYA](docs/CABINET.md#integrarea-boya-notra--boya-os)
 
 Fluxul Cabinet–Teste folosește check-in-ul Emoții. Psihologul alege clientul, pornește activitatea, iar la final decide dacă păstrează răspunsurile în istoricul ședinței. O ședință neîncheiată rămâne temporară. Modul demonstrativ se deschide separat.
 
-Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Transcrierile BOYA, notițele, registrele profesionale și celelalte instrumente sunt etape ulterioare.
+Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Backupul portabil include și notițele și fișierele BOYA importate. [Fluxul de backup](docs/CABINET.md#backup-și-restaurare)
 
 ## Compilare și testare locală
 
@@ -27,6 +27,7 @@ APK-ul generat se găsește la `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Verificarea prototipului
 
+- Versiunea `0.1.0-alpha04` a trecut 15 teste JVM și Android Lint. Pe emulator, offline, s-au verificat o notiță independentă salvată automat, căutarea, o notiță de ședință și atașarea unui dialog TXT cu două voci și a unei hărți Markdown fictive. După resetarea aplicației de test, copia criptată a restaurat notițele, ședința și cele două anexe.
 - Șase teste JVM pentru selecție, intensitate, protejarea ședinței, deblocare și eliminarea răspunsurilor temporare. Android Lint a trecut.
 - Versiunea `0.1.0-alpha03` a trecut patru teste JVM pentru backup, inclusiv cheie greșită, fișier alterat, import repetat și conflicte. Pe emulator s-a exportat o ședință fictivă prin selectorul Android, s-au resetat datele aplicației de test și s-a restaurat copia peste un Cabinet cu un alt client. Ședința și răspunsurile au reapărut, clientul existent a fost păstrat, iar repetarea importului a lăsat o singură ședință în istoric.
 - Versiunea `0.1.0-alpha02` a trecut proba offline pe emulator cu doi clienți fictivi. S-au verificat alegerea clientului, izolarea modului Teste, rotirea, deblocarea pentru reflecție, salvarea opțională a răspunsurilor, relansarea cu istoric și blocarea Cabinetului după trecerea în fundal. Fișierul local nu conținea în clar numele sau emoția salvată în probă.

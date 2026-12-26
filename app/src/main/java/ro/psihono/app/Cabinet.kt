@@ -29,6 +29,7 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
     PageTitle("Cabinet", "Versiune de test. Folosește date fictive.")
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se salvează…")
+    Action("Idei și notițe", session::openNotes, enabled = !state.busy)
     Action("Backup și restaurare", session::openBackup, outlined = true, enabled = !state.busy)
     ContentCard {
         Heading("Clienți")
@@ -58,11 +59,12 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
             val entries = state.register.history(selected.id)
             if (entries.isEmpty()) Text("Nicio ședință încheiată.")
             entries.forEach { entry ->
-                Text(sessionDate.format(Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault())))
+                Text(cabinetDate(entry.startedAt))
                 entry.checkIn?.let { checkIn ->
                     if (checkIn.emotions.isNotEmpty()) Text(checkIn.emotions.joinToString(", ") { it.label })
                     checkIn.intensity?.let { Text("Intensitate $it din 10") }
                 }
+                Action("Deschide ședința", { session.openVisit(entry.id) }, outlined = true, enabled = !state.busy)
             }
         }
     }
@@ -84,4 +86,5 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
 }
 
 private val sessionDate = DateTimeFormatter.ofPattern("dd MMMM yyyy · HH:mm", Locale.forLanguageTag("ro-RO"))
-private val nameKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
+internal fun cabinetDate(millis: Long): String = sessionDate.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+internal val nameKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)

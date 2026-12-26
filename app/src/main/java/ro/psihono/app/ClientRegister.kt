@@ -23,12 +23,19 @@ data class SessionEntry(
     val checkIn: CheckIn? = null
 )
 
-data class Register(val clients: List<Client> = emptyList(), val sessions: List<SessionEntry> = emptyList()) {
+data class Register(
+    val clients: List<Client> = emptyList(),
+    val sessions: List<SessionEntry> = emptyList(),
+    val notes: List<CabinetNote> = emptyList(),
+    val attachments: List<BoyaAttachment> = emptyList()
+) {
     fun history(clientId: String) = sessions.filter { it.clientId == clientId }.sortedByDescending { it.startedAt }
 
     fun withRestoredData(restored: Register) = Register(
         mergeRows(clients, restored.clients, Client::id),
-        mergeRows(sessions, restored.sessions, SessionEntry::id)
+        mergeRows(sessions, restored.sessions, SessionEntry::id),
+        mergeRows(notes, restored.notes, CabinetNote::id),
+        mergeRows(attachments, restored.attachments, BoyaAttachment::id)
     )
 
     private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
@@ -147,6 +154,29 @@ internal object RegisterCodec {
                 })
             }
         })
+        put("notes", JSONArray().apply {
+            register.notes.forEach { note ->
+                put(JSONObject().apply {
+                    put("id", note.id)
+                    put("sessionId", note.sessionId)
+                    put("title", note.title)
+                    put("body", note.body)
+                    put("tags", note.tags)
+                    put("modifiedAt", note.modifiedAt)
+                })
+            }
+        })
+        put("boyaAttachments", JSONArray().apply {
+            register.attachments.forEach { attachment ->
+                put(JSONObject().apply {
+                    put("id", attachment.id)
+                    put("sessionId", attachment.sessionId)
+                    put("kind", attachment.kind.name)
+                    put("source", attachment.source)
+                    put("importedAt", attachment.importedAt)
+                })
+            }
+        })
     }
 
     private fun fromJson(json: JSONObject): Register {
@@ -173,6 +203,27 @@ internal object RegisterCodec {
             }
         }
         require(appointments.map { it.id }.distinct().size == appointments.size)
-        return Register(people, appointments)
+        val sessionIds = appointments.map { it.id }.toSet()
+        val notes = json.optJSONArray("notes") ?: JSONArray()
+        val attachments = json.optJSONArray("boyaAttachments") ?: JSONArray()
+        val savedNotes = List(notes.length()) { index ->
+            val row = notes.getJSONObject(index)
+            CabinetNote(
+                row.getString("id"),
+                if (row.isNull("sessionId")) null else row.getString("sessionId"),
+                row.getString("title"), row.getString("body"), row.getString("tags"), row.getLong("modifiedAt")
+            ).also {
+                require(it.valid() && (it.sessionId == null || it.sessionId in sessionIds))
+            }
+        }
+        val savedAttachments = List(attachments.length()) { index ->
+            val row = attachments.getJSONObject(index)
+            BoyaAttachment(row.getString("id"), row.getString("sessionId"), BoyaKind.valueOf(row.getString("kind")),
+                row.getString("source"), row.getLong("importedAt"))
+                .also { require(it.valid() && it.sessionId in sessionIds) }
+        }
+        require(savedNotes.map { it.id }.distinct().size == savedNotes.size)
+        require(savedAttachments.map { it.id }.distinct().size == savedAttachments.size)
+        return Register(people, appointments, savedNotes, savedAttachments)
     }
 }
