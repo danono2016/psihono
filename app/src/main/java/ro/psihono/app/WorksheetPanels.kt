@@ -51,6 +51,18 @@ internal fun WorksheetPanel(state: SessionState, session: SessionViewModel) {
     }
 }
 
+@Composable
+internal fun GuidedWorksheetIntro(state: SessionState, session: SessionViewModel) {
+    val kind = state.activeWorksheet ?: return
+    val guidance = kind.guidance ?: return
+    PageTitle(kind.label, "Pregătește fișa împreună cu clientul.")
+    ContentCard {
+        Text(guidance)
+        Action("Arată fișa clientului", session::startGuidedWorksheet)
+    }
+    Action("Înapoi la Teste", session::cancelGuidedWorksheet, outlined = true)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ValueSuggestions(value: String, choose: (String) -> Unit) {
@@ -126,6 +138,7 @@ internal fun ProgressPanel(state: SessionState, session: SessionViewModel) {
 @Composable
 internal fun WorksheetSummary(answer: WorksheetAnswer) {
     Heading(answer.kind.label)
+    answer.problem?.let { Text(it.label) }
     answer.values.forEachIndexed { index, value ->
         if (value.isNotBlank()) {
             Text(answer.kind.prompts[index])

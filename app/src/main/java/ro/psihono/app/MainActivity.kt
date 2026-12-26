@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
             initializer {
                 val context = applicationContext
                 val resolver = context.contentResolver
-                SessionViewModel(ClientRegister(context), CabinetBackup(resolver)) { uri ->
+                SessionViewModel(ClientRegister(context), CabinetBackup(resolver), ResourceLibrary(context)) { uri ->
                     checkNotNull(resolver.openInputStream(uri)).use(BoyaTranscript::read)
                 }
             }
@@ -42,12 +42,19 @@ class MainActivity : ComponentActivity() {
     private val openMindMap = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
         session.boyaDocumentSelected(BoyaKind.MIND_MAP, it)
     }
+    private val openFilmCatalog = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        session.selectFilmDocument(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
-        setContent { PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup, ::chooseBoya) }
+        setContent {
+            PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup, ::chooseBoya) {
+                openFilmCatalog.launch(arrayOf("*/*"))
+            }
+        }
     }
 
     override fun onStop() {

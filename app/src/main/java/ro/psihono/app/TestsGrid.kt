@@ -32,18 +32,32 @@ private val testModules = listOf(
 internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: SessionViewModel) {
     val actions = buildMap<String, () -> Unit> {
         put("Emoții", session::openCheckIn)
-        put("Cogniții") { session.openWorksheet(WorksheetKind.COGNITIONS) }
-        put("Valori personale") { session.openWorksheet(WorksheetKind.VALUES) }
+        WorksheetKind.entries.forEach { kind -> put(kind.label) { session.openWorksheet(kind) } }
         put("Fișe terapeutice", session::openWorksheetList)
         put("Somn", session::openSleepLog)
         put("Reglare emoțională", session::openRegulation)
+        put("Filmotecă") { session.openResources(ResourceView.FILMS) }
         if (state.followUp != null) put("Evoluție", session::openFollowUp)
     }
-    PageTitle(stringResource(R.string.tests_module), "Instrumentar psihoterapeutic")
-    testModules.chunked(if (threeColumns) 3 else 2).forEach { row ->
+    val problem = state.problem
+    val labels = when {
+        state.allTools -> testModules
+        problem != null -> problem.toolLabels
+        else -> ProblemClass.entries.map { it.label }
+    }
+    PageTitle(problem?.label ?: stringResource(R.string.tests_module),
+        when {
+            state.allTools -> "Toate instrumentele"
+            problem != null -> "Instrumente și resurse pentru această clasă"
+            else -> "Alege clasa de probleme"
+        })
+    val columns = if (threeColumns) 3 else 2
+    labels.chunked(columns).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { name ->
-                val action = actions[name]
+                val action = if (!state.allTools && problem == null) {
+                    ProblemClass.fromLabel(name)?.let { group -> { session.openProblem(group) } }
+                } else actions[name]
                 val available = action != null
                 Surface(
                     onClick = { action?.invoke() },
@@ -61,6 +75,12 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
             }
         }
     }
+    if (problem != null) {
+        Action("Teme pentru acasă", { session.openResources(ResourceView.HOMEWORK) })
+        Action("Filme pentru această clasă", { session.openResources(ResourceView.FILMS) }, outlined = true)
+    }
+    if (state.allTools || problem != null) Action("Înapoi la clase", session::returnToClasses, outlined = true)
+    else Action("Toate instrumentele", session::showAllTools, outlined = true)
     if (state.registeredVisit) Action("Gata", session::requestReview)
     else Action("Înapoi", session::endSession, outlined = true)
 }

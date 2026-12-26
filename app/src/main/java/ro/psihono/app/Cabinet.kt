@@ -30,6 +30,8 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se salvează…")
     Action("Idei și notițe", session::openNotes, enabled = !state.busy)
+    Action("Filmotecă", { session.openResources(ResourceView.FILMS) }, outlined = true, enabled = !state.busy)
+    Action("Teme pentru acasă", { session.openResources(ResourceView.HOMEWORK) }, outlined = true, enabled = !state.busy)
     Action("Backup și restaurare", session::openBackup, outlined = true, enabled = !state.busy)
     ContentCard {
         Heading("Clienți")

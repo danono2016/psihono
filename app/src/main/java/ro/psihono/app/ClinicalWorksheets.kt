@@ -1,6 +1,6 @@
 package ro.psihono.app
 
-enum class WorksheetKind(val label: String, val prompts: List<String>, val stepIndex: Int? = null) {
+enum class WorksheetKind(val label: String, val prompts: List<String>, val stepIndex: Int? = null, val guidance: String? = null) {
     COGNITIONS("Cogniții", listOf("Ce s-a întâmplat?", "Ce gând ți-a trecut prin minte?",
         "Ce ai simțit?", "Cum ai reacționat?", "Cum ai mai putea privi situația?")),
     ACTIVATION("Activare comportamentală", listOf("Ce activitate ai vrea să reiei?",
@@ -9,10 +9,16 @@ enum class WorksheetKind(val label: String, val prompts: List<String>, val stepI
         "Ce opțiuni ai?", "Ce avantaje și dificultăți vezi la opțiunile tale?",
         "Cu ce pas vrei să începi?", "Când revizuiți ce s-a întâmplat?"), stepIndex = 3),
     VALUES("Valori personale", listOf("Ce contează pentru tine în situația asta?",
-        "Cum ai vrea să se vadă asta în ceea ce faci?", "Ce pas mic alegi?", "Când vrei să îl încerci?"), stepIndex = 2)
+        "Cum ai vrea să se vadă asta în ceea ce faci?", "Ce pas mic alegi?", "Când vrei să îl încerci?"), stepIndex = 2),
+    GRIEF("Doliu", listOf("Ce ai vrea să spui despre ce îți lipsește?", "Ce ți-ar prinde bine astăzi?",
+        "Cine sau ce ți-ar putea fi de ajutor?", "Ce pas de sprijin alegi, dacă vrei?"), stepIndex = 3,
+        guidance = "Invită la reflecție doar dacă persoana vrea. Ea alege cât spune și poate opri fișa în orice moment."),
+    RELATIONSHIPS("Relații și cuplu", listOf("Despre ce situație ai vrea să vorbim?", "Ce ai simțit în situația aceasta?",
+        "Ce nevoie sau limită contează pentru tine?", "Cum ai vrea să o spui, dacă alegi să discuți?"),
+        guidance = "Fișa este individuală. Clarifică cine poate vedea răspunsurile și alege cadrul potrivit înainte de a continua.")
 }
 
-data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" }) {
+data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" }, val problem: ProblemClass? = null) {
     val hasContent get() = values.any { it.isNotBlank() }
     val plannedStep get() = kind.stepIndex?.let { values[it].trim().takeIf(String::isNotEmpty) }
 

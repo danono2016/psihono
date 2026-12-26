@@ -61,18 +61,26 @@ fun PsihonoApp(
     canAuthenticate: Boolean,
     authenticate: () -> Unit,
     chooseBackup: (BackupMode) -> Unit,
-    chooseBoya: (BoyaKind) -> Unit
+    chooseBoya: (BoyaKind) -> Unit,
+    chooseFilmCatalog: () -> Unit
 ) {
     val state = session.state
     BackHandler(enabled = state.screen != Screen.HOME) {
         when (state.screen) {
             Screen.CLIENT -> session.requestReview()
-            Screen.WORKSHEET_LIST, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION -> session.returnToTests()
-            Screen.CATALOG -> if (state.registeredVisit) session.requestReview() else session.endSession()
+            Screen.WORKSHEET -> if (state.activeWorksheet?.guidance != null) session.discardGuidedWorksheet() else session.returnToTests()
+            Screen.WORKSHEET_LIST, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION -> session.returnToTests()
+            Screen.GUIDED_INTRO -> session.cancelGuidedWorksheet()
+            Screen.RESOURCES -> session.returnFromResources()
+            Screen.CATALOG -> when {
+                state.problem != null || state.allTools -> session.returnToClasses()
+                state.registeredVisit -> session.requestReview()
+                else -> session.endSession()
+            }
             Screen.BACKUP -> session.returnFromBackup()
             Screen.NOTE -> session.saveNote(close = true)
             Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY -> session.returnToCabinet()
-            Screen.LOCKED -> Unit
+            Screen.LOCKED -> if (state.guidedLocked) session.cancelGuidedWorksheet()
             else -> session.endSession()
         }
     }
@@ -99,6 +107,7 @@ fun PsihonoApp(
                                     Screen.NOTE -> NoteEditor(state, session)
                                     Screen.VISIT -> VisitPanel(state, session, chooseBoya)
                                     Screen.PROGRESS -> ProgressPanel(state, session)
+                                    Screen.RESOURCES -> ResourcesPanel(state, session, chooseFilmCatalog)
                                     Screen.SLEEP_HISTORY -> SleepHistoryPanel(state, session)
                                     Screen.CATALOG -> TestsGrid(threeColumns, state, session)
                                     Screen.PREVIEW -> {
@@ -118,11 +127,12 @@ fun PsihonoApp(
                                     Screen.CLIENT -> CheckInScreen(state, session)
                                     Screen.WORKSHEET_LIST -> WorksheetList(session)
                                     Screen.WORKSHEET -> WorksheetPanel(state, session)
+                                    Screen.GUIDED_INTRO -> GuidedWorksheetIntro(state, session)
                                     Screen.FOLLOW_UP -> FollowUpPanel(state, session)
                                     Screen.SLEEP -> SleepLogPanel(state, session)
                                     Screen.REGULATION -> RegulationPanel(state.regulation, session)
                                     Screen.REVIEW -> Review(state, session)
-                                    Screen.LOCKED -> Locked(state, canAuthenticate, authenticate, session::endSession)
+                                    Screen.LOCKED -> Locked(state, canAuthenticate, authenticate, session)
                                 }
                             }
                             if (state.screen in setOf(Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REGULATION)) {
@@ -206,10 +216,23 @@ private fun ClientActions(state: SessionState, session: SessionViewModel, margin
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Action("Gata", session::requestReview)
-            if (state.registeredVisit || state.screen != Screen.CLIENT) {
+            if (state.screen == Screen.WORKSHEET && state.activeWorksheet?.guidance != null) {
+                Action("Oprește și renunță la fișă", session::discardGuidedWorksheet, outlined = true)
+            } else if (state.registeredVisit || state.screen != Screen.CLIENT) {
                 Action("Înapoi la Teste", session::returnToTests, outlined = true)
             }
             if (state.screen == Screen.CLIENT) Action("Oprește activitatea", session::stopActivity, outlined = true)
+            val film = when (state.screen) {
+                Screen.CLIENT -> FilmTool.EMOTIONS
+                Screen.WORKSHEET -> FilmTool.entries.firstOrNull { it.label == state.activeWorksheet?.label }
+                Screen.SLEEP -> FilmTool.SLEEP
+                Screen.REGULATION -> FilmTool.REGULATION
+                Screen.FOLLOW_UP -> FilmTool.EVOLUTION
+                else -> null
+            }
+            if (state.registeredVisit && film != null) {
+                Action("Filme pentru acest instrument", { session.openResources(ResourceView.FILMS, film) }, outlined = true)
+            }
         }
     }
 }
@@ -281,8 +304,13 @@ private fun SaveResponse(label: String, checked: Boolean, enabled: Boolean, chan
 }
 
 @Composable
-private fun Locked(state: SessionState, canAuthenticate: Boolean, authenticate: () -> Unit, end: () -> Unit) {
-    PageTitle(if (state.cabinetLocked) "Cabinet protejat" else "Ședință ascunsă", "Deblochează pentru a continua.")
+private fun Locked(state: SessionState, canAuthenticate: Boolean, authenticate: () -> Unit, session: SessionViewModel) {
+    val title = when {
+        state.guidedLocked -> "Fișă ghidată"
+        state.cabinetLocked -> "Cabinet protejat"
+        else -> "Ședință ascunsă"
+    }
+    PageTitle(title, "Deblochează pentru a continua.")
     state.notice?.let { Text(it) }
     if (canAuthenticate) {
         Action("Deblochează", authenticate, enabled = !state.busy)
@@ -291,7 +319,8 @@ private fun Locked(state: SessionState, canAuthenticate: Boolean, authenticate: 
     }
     val exitLabel = if (state.registeredVisit || !state.checkIn.hasAnswers) "Revino la ecranul principal"
         else "Încheie ședința și șterge răspunsurile"
-    Action(exitLabel, end, outlined = canAuthenticate, enabled = !state.busy)
+    if (state.guidedLocked) Action("Înapoi la Teste", session::cancelGuidedWorksheet, outlined = true)
+    else Action(exitLabel, session::endSession, outlined = canAuthenticate, enabled = !state.busy)
 }
 
 @Composable

@@ -32,7 +32,8 @@ data class Register(
     val clients: List<Client> = emptyList(),
     val sessions: List<SessionEntry> = emptyList(),
     val notes: List<CabinetNote> = emptyList(),
-    val attachments: List<BoyaAttachment> = emptyList()
+    val attachments: List<BoyaAttachment> = emptyList(),
+    val homework: List<HomeworkAssignment> = emptyList()
 ) {
     fun history(clientId: String) = sessions.filter { it.clientId == clientId }.sortedByDescending { it.startedAt }
 
@@ -40,7 +41,8 @@ data class Register(
         mergeRows(clients, restored.clients, Client::id),
         mergeRows(sessions, restored.sessions, SessionEntry::id),
         mergeRows(notes, restored.notes, CabinetNote::id),
-        mergeRows(attachments, restored.attachments, BoyaAttachment::id)
+        mergeRows(attachments, restored.attachments, BoyaAttachment::id),
+        mergeRows(homework, restored.homework, HomeworkAssignment::id)
     )
 
     private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
@@ -162,7 +164,7 @@ internal object RegisterCodec {
                     if (entry.worksheets.isNotEmpty()) put("worksheets", JSONArray().apply {
                         entry.worksheets.forEach { answer ->
                             put(JSONObject().put("kind", answer.kind.name).put("version", WorksheetAnswer.VERSION)
-                                .put("values", JSONArray(answer.values)))
+                                .put("values", JSONArray(answer.values)).put("problem", answer.problem?.name))
                         }
                     })
                     entry.followUp?.let { followUp ->
@@ -203,6 +205,13 @@ internal object RegisterCodec {
                 })
             }
         })
+        put("homework", JSONArray().apply {
+            register.homework.forEach { task ->
+                put(JSONObject().put("id", task.id).put("clientId", task.clientId).put("templateId", task.templateId)
+                    .put("problem", task.problem.name).put("title", task.title).put("instruction", task.instruction)
+                    .put("assignedAt", task.assignedAt).put("reviewedAt", task.reviewedAt).put("reflection", task.reflection))
+            }
+        })
     }
 
     private fun fromJson(json: JSONObject): Register {
@@ -234,7 +243,8 @@ internal object RegisterCodec {
                 val saved = savedWorksheets.getJSONObject(position)
                 require(saved.getInt("version") == WorksheetAnswer.VERSION)
                 val values = saved.getJSONArray("values")
-                WorksheetAnswer(WorksheetKind.valueOf(saved.getString("kind")), List(values.length()) { values.getString(it) })
+                WorksheetAnswer(WorksheetKind.valueOf(saved.getString("kind")), List(values.length()) { values.getString(it) },
+                    if (saved.isNull("problem")) null else ProblemClass.valueOf(saved.getString("problem")))
                     .also { require(it.valid()) }
             }
             require(worksheets.map { it.kind }.distinct().size == worksheets.size)
@@ -262,6 +272,7 @@ internal object RegisterCodec {
         val sessionIds = appointments.map { it.id }.toSet()
         val notes = json.optJSONArray("notes") ?: JSONArray()
         val attachments = json.optJSONArray("boyaAttachments") ?: JSONArray()
+        val homework = json.optJSONArray("homework") ?: JSONArray()
         val savedNotes = List(notes.length()) { index ->
             val row = notes.getJSONObject(index)
             CabinetNote(
@@ -280,7 +291,15 @@ internal object RegisterCodec {
         }
         require(savedNotes.map { it.id }.distinct().size == savedNotes.size)
         require(savedAttachments.map { it.id }.distinct().size == savedAttachments.size)
-        return Register(people, appointments, savedNotes, savedAttachments).also { register ->
+        val savedHomework = List(homework.length()) { index ->
+            val row = homework.getJSONObject(index)
+            HomeworkAssignment(row.getString("id"), row.getString("clientId"), row.getString("templateId"),
+                ProblemClass.valueOf(row.getString("problem")), row.getString("title"), row.getString("instruction"),
+                row.getLong("assignedAt"), if (row.isNull("reviewedAt")) null else row.getLong("reviewedAt"), row.getString("reflection"))
+                .also { require(it.valid() && it.clientId in knownIds) }
+        }
+        require(savedHomework.map { it.id }.distinct().size == savedHomework.size)
+        return Register(people, appointments, savedNotes, savedAttachments, savedHomework).also { register ->
             appointments.forEach { session ->
                 session.followUp?.let { require(register.mayFollowUp(session.clientId, it.step, session.id)) }
             }

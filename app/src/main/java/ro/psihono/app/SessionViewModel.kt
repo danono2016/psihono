@@ -17,10 +17,11 @@ import java.util.UUID
 
 enum class Screen {
     HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, SLEEP_HISTORY, CATALOG, PREVIEW, CLIENT,
-    WORKSHEET_LIST, WORKSHEET, FOLLOW_UP, SLEEP, REGULATION, REVIEW, LOCKED
+    WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, REVIEW, LOCKED
 }
 
 enum class BackupMode { EXPORT, IMPORT }
+enum class ResourceView { FILMS, HOMEWORK }
 
 data class CheckIn(
     val emotions: Set<Emotion> = emptySet(), val intensity: Int? = null,
@@ -48,6 +49,15 @@ data class SessionState(
     val sleepMorning: LocalDate? = null,
     val sleepLogs: Map<LocalDate, SleepLog> = emptyMap(),
     val regulation: RegulationTimer = RegulationTimer(),
+    val problem: ProblemClass? = null,
+    val allTools: Boolean = false,
+    val guidedLocked: Boolean = false,
+    val resourceView: ResourceView = ResourceView.FILMS,
+    val resourceTool: FilmTool? = null,
+    val films: List<FilmResource> = emptyList(),
+    val homeworkTemplates: List<HomeworkTemplate> = emptyList(),
+    val resourcesLoaded: Boolean = false,
+    val filmImportReady: Boolean = false,
     val register: Register = Register(),
     val selectedClientId: String? = null,
     val registeredVisit: Boolean = false,
@@ -68,6 +78,7 @@ data class SessionState(
 class SessionViewModel(
     private val storage: RegisterStorage? = null,
     private val backup: CabinetBackup? = null,
+    private val resources: ResourceLibrary? = null,
     private val readBoya: ((Uri) -> String)? = null
 ) : ViewModel() {
     var state by mutableStateOf(SessionState())
@@ -83,6 +94,8 @@ class SessionViewModel(
     private var draft: CabinetNote? = null
     private var noteReturn = Screen.NOTES
     private var sleepHistoryReturn = Screen.CABINET
+    private var resourcesReturn = Screen.CABINET
+    private var filmDocument: Uri? = null
     private var importUri: Uri? = null
 
     fun openNotes() {
@@ -374,13 +387,47 @@ class SessionViewModel(
 
     fun openWorksheet(kind: WorksheetKind) {
         if (state.screen in setOf(Screen.CATALOG, Screen.WORKSHEET_LIST)) {
-            state = state.copy(screen = Screen.WORKSHEET, activeWorksheet = kind, demo = !state.registeredVisit)
+            state = state.copy(activeWorksheet = kind, demo = !state.registeredVisit)
+            if (kind.guidance != null && state.registeredVisit) protect(Screen.GUIDED_INTRO)
+            else state = state.copy(screen = Screen.WORKSHEET)
+        }
+    }
+
+    fun openProblem(problem: ProblemClass) {
+        if (state.screen == Screen.CATALOG) state = state.copy(problem = problem, allTools = false)
+    }
+
+    fun showAllTools() {
+        if (state.screen == Screen.CATALOG) state = state.copy(problem = null, allTools = true)
+    }
+
+    fun returnToClasses() {
+        if (state.screen == Screen.CATALOG) state = state.copy(problem = null, allTools = false)
+    }
+
+    fun startGuidedWorksheet() {
+        if (state.screen == Screen.GUIDED_INTRO && state.activeWorksheet?.guidance != null) {
+            state = state.copy(screen = Screen.WORKSHEET)
+        }
+    }
+
+    fun cancelGuidedWorksheet() {
+        if (state.screen != Screen.GUIDED_INTRO && !(state.screen == Screen.LOCKED && state.guidedLocked)) return
+        protectedScreen = null
+        authenticationPending = false
+        state = state.copy(screen = Screen.CATALOG, activeWorksheet = null, guidedLocked = false)
+    }
+
+    fun discardGuidedWorksheet() {
+        val kind = state.activeWorksheet ?: return
+        if (state.screen == Screen.WORKSHEET && kind.guidance != null) {
+            state = state.copy(screen = Screen.CATALOG, worksheets = state.worksheets - kind, activeWorksheet = null)
         }
     }
 
     fun editWorksheet(kind: WorksheetKind, index: Int, value: String) {
         if (state.screen != Screen.WORKSHEET || state.activeWorksheet != kind) return
-        val answer = state.worksheets[kind] ?: WorksheetAnswer(kind)
+        val answer = state.worksheets[kind] ?: WorksheetAnswer(kind, problem = state.problem)
         state = state.copy(worksheets = state.worksheets + (kind to answer.withValue(index, value)))
     }
 
@@ -440,6 +487,85 @@ class SessionViewModel(
         }
     }
 
+    fun openResources(view: ResourceView, tool: FilmTool? = null) {
+        if (state.busy) return
+        val source = state.screen
+        if (source != Screen.CABINET && source != Screen.CATALOG && !(source in resourceSources && state.registeredVisit)) return
+        pauseRegulation()
+        resourcesReturn = source
+        state = state.copy(resourceView = view, resourceTool = tool, resourcesLoaded = false,
+            selectedClientId = if (source == Screen.CABINET) state.selectedClientId else activeVisit?.clientId, notice = null)
+        if (source == Screen.CABINET) state = state.copy(screen = Screen.RESOURCES)
+        else protect(Screen.RESOURCES)
+    }
+
+    fun returnFromResources() {
+        if (state.screen != Screen.RESOURCES || state.busy) return
+        filmDocument = null
+        val staysInCabinet = resourcesReturn == Screen.CABINET
+        state = state.copy(screen = resourcesReturn, filmImportReady = false, resourcesLoaded = false,
+            films = emptyList(), homeworkTemplates = emptyList(), notice = null,
+            register = if (staysInCabinet) state.register else Register(),
+            selectedClientId = state.selectedClientId.takeIf { staysInCabinet })
+    }
+
+    fun selectFilmDocument(uri: Uri?) {
+        if (uri == null || (state.screen != Screen.RESOURCES && protectedScreen != Screen.RESOURCES)) return
+        filmDocument = uri
+        state = state.copy(filmImportReady = true, notice = null)
+    }
+
+    fun loadResources(importCatalog: Boolean = false) {
+        val library = resources ?: return
+        val document = filmDocument
+        if (state.screen != Screen.RESOURCES || state.busy || (importCatalog && document == null)) return
+        val request = accessGeneration
+        state = state.copy(busy = true, notice = null)
+        viewModelScope.launch {
+            try {
+                val (templates, catalog) = withContext(Dispatchers.IO) {
+                    library.homework() to if (importCatalog) library.importFilms(checkNotNull(document)) else library.films()
+                }
+                if (request != accessGeneration) return@launch
+                if (importCatalog) filmDocument = null
+                state = state.copy(homeworkTemplates = templates, films = catalog, resourcesLoaded = true,
+                    busy = false, filmImportReady = filmDocument != null, notice = if (importCatalog) "Catalogul a fost importat." else null)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (_: Exception) {
+                if (request != accessGeneration) return@launch
+                val templates = withContext(Dispatchers.IO) { runCatching { library.homework() }.getOrDefault(emptyList()) }
+                if (request != accessGeneration) return@launch
+                state = state.copy(homeworkTemplates = templates, resourcesLoaded = true, busy = false,
+                    notice = "Catalogul nu a putut fi citit. Alege fișierul JSON pregătit pentru Psiho Studio.")
+            }
+        }
+    }
+
+    fun assignHomework(template: HomeworkTemplate, instruction: String) {
+        val client = state.selectedClient ?: return
+        if (state.screen != Screen.RESOURCES || state.busy || template !in state.homeworkTemplates) return
+        val assignment = HomeworkAssignment.fromTemplate(template, client.id, instruction.trim(), System.currentTimeMillis())
+        if (!assignment.valid()) return
+        accessRegister(Screen.RESOURCES, change = { current ->
+            require(current.clients.any { it.id == client.id })
+            current.copy(homework = current.homework + assignment)
+        }) { register -> state.copy(register = register, busy = false, notice = "Tema a fost salvată pentru client.") }
+    }
+
+    fun reviewHomework(id: String, reflection: String) {
+        val client = state.selectedClient ?: return
+        if (state.screen != Screen.RESOURCES || state.busy || reflection.length > HomeworkAssignment.MAX_TEXT) return
+        val now = System.currentTimeMillis()
+        accessRegister(Screen.RESOURCES, change = { current ->
+            current.copy(homework = current.homework.map { assignment ->
+                if (assignment.id == id && assignment.clientId == client.id) {
+                    assignment.copy(reflection = reflection.trim(), reviewedAt = maxOf(now, assignment.assignedAt))
+                } else assignment
+            })
+        }) { register -> state.copy(register = register, busy = false, notice = "Revizuirea temei a fost salvată.") }
+    }
+
     fun stopActivity() {
         if (state.registeredVisit && state.screen == Screen.CLIENT) {
             state = state.copy(screen = Screen.CATALOG, checkIn = CheckIn())
@@ -497,7 +623,8 @@ class SessionViewModel(
                 }
             }
             Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
-            Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.FOLLOW_UP, Screen.SLEEP, Screen.REVIEW -> protect(state.screen)
+            Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.GUIDED_INTRO, Screen.FOLLOW_UP, Screen.SLEEP,
+            Screen.RESOURCES, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG, Screen.WORKSHEET_LIST -> {
                 if (state.registeredVisit || state.worksheets.isNotEmpty() || state.checkIn.hasAnswers || state.sleepLogs.isNotEmpty()) protect(state.screen)
             }
@@ -531,7 +658,7 @@ class SessionViewModel(
                 }
             } else {
                 protectedScreen = null
-                state = state.copy(screen = destination, notice = null)
+                state = state.copy(screen = destination, guidedLocked = false, notice = null)
             }
         }
     }
@@ -546,6 +673,7 @@ class SessionViewModel(
         recoveryKey = null
         draft = null
         importUri = null
+        filmDocument = null
         state = SessionState()
     }
 
@@ -561,10 +689,14 @@ class SessionViewModel(
             screen = Screen.LOCKED,
             register = Register(),
             cabinetLocked = destination in cabinetWithRegister || destination == Screen.BACKUP,
+            guidedLocked = destination == Screen.GUIDED_INTRO,
             backupMode = state.backupMode.takeUnless { interruptedBackup },
             note = null,
             pendingAttachment = null,
             selectedAttachment = null,
+            resourcesLoaded = false,
+            films = emptyList(),
+            homeworkTemplates = emptyList(),
             busy = false,
             notice = null
         )
@@ -617,6 +749,8 @@ class SessionViewModel(
 
     private companion object {
         val registerLock = Any()
-        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY)
+        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY, Screen.RESOURCES)
+        val resourceSources = setOf(Screen.CATALOG, Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET,
+            Screen.GUIDED_INTRO, Screen.SLEEP, Screen.REGULATION, Screen.FOLLOW_UP)
     }
 }

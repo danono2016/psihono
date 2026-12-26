@@ -4,17 +4,18 @@ Aplicație Android în limba română pentru tabletă, cu modulele **Teste** pen
 
 - [Structura produsului și ordinea propusă de dezvoltare](docs/STRUCTURA_PRODUS.md)
 - [Auditul celor 18 categorii din Teste și recomandările de extindere](docs/AUDIT_INSTRUMENTE.md)
+- [Cele 15 clase, Filmoteca și temele pentru acasă](docs/CLASE_SI_RESURSE.md)
 - [Cabinet — registre profesionale, ședințe și notițe](docs/CABINET.md)
 - [Analiza funcțională inițială](docs/ANALIZA_FUNCTIONALA.md)
 - [Caietul de sarcini al prototipului instalat](docs/CAIET_DE_SARCINI_MVP.md)
 
 ## Prototipul curent
 
-Versiunea `0.1.0-alpha06` adaugă Reglare emoțională, Valori personale și jurnalul Somn. În Teste se pot înregistra mai multe dimineți în aceeași ședință. În Cabinet → client → Evoluție, psihologul poate consulta jurnalul și poate alege un pas salvat pentru ședința următoare. [Fluxurile de lucru](docs/STRUCTURA_PRODUS.md#fluxul-fișeevoluție)
+Versiunea `0.1.0-alpha07` deschide Teste cu o grilă de 15 clase, pe 3 coloane și 5 rânduri în portret pe tabletă. Fiecare clasă oferă instrumente și trimiteri la filme și teme. Cabinet include Filmoteca importabilă și 150 de modele de teme originale. [Clase și resurse](docs/CLASE_SI_RESURSE.md)
 
 Fluxul Cabinet–Teste folosește check-in-ul Emoții. Psihologul alege clientul, pornește activitatea, iar la final decide dacă păstrează răspunsurile în istoricul ședinței. O ședință neîncheiată rămâne temporară. Modul demonstrativ se deschide separat.
 
-Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Backupul portabil include și jurnalele de somn, notițele, fișierele BOYA importate și fișele salvate cu revizuirile lor. [Importul BOYA și backupul](docs/CABINET.md)
+Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Backupul portabil include și temele atribuite, jurnalele de somn, notițele, fișierele BOYA importate și fișele salvate cu revizuirile lor. [Importul BOYA și backupul](docs/CABINET.md)
 
 ## Compilare și testare locală
 
@@ -28,6 +29,7 @@ APK-ul generat se găsește la `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Verificarea prototipului
 
+- Versiunea `0.1.0-alpha07` a trecut 27 de teste JVM și Android Lint. Pe emulator am verificat geometria grilei cu 3 coloane și 5 rânduri, deblocarea și oprirea fișei ghidate, cele 10 modele dintr-o clasă, salvarea și păstrarea unei teme discutate după repornire și importul offline al catalogului cu 100 de filme.
 - Versiunea `0.1.0-alpha06` a trecut 24 de teste JVM și Android Lint. Pe emulator, offline, s-au verificat pauza la trecerea în fundal și reluarea cronometrului după deblocare, salvarea unei fișe de valori și a două dimineți din aceeași ședință. După repornire, media jurnalului a folosit doar durata completată, inclusiv pentru o noapte care traversează miezul nopții, iar al doilea client nu a preluat intrările.
 - Versiunea `0.1.0-alpha05` a trecut 20 de teste JVM și Android Lint. Pe emulator am verificat fișele separat, salvarea selectivă și revizuirea unui pas în a doua ședință, cu rezultat zero păstrat după repornire. Am verificat și filele ghidului Emoții, schimbarea datei din Reflecție și afișarea rezumatului salvat în istoricul ședinței și în Evoluție.
 - Versiunea `0.1.0-alpha04` a trecut 15 teste JVM și Android Lint. Pe emulator, offline, s-au verificat o notiță independentă salvată automat, căutarea, o notiță de ședință și atașarea unui dialog TXT cu două voci și a unei hărți Markdown fictive. După resetarea aplicației de test, copia criptată a restaurat notițele, ședința și cele două anexe.
