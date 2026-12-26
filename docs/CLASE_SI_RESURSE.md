@@ -16,6 +16,8 @@ Organizarea folosește clasele din filmotecă pentru a găsi instrumente și mat
 
 Șapte clase au primit fișe dedicate. Descrierea lor, sursele clinice și distribuția filmelor se găsesc în [auditul celor 15 clase](AUDIT_INSTRUMENTE.md).
 
+**Tabla terapeutică** se deschide din **Toate instrumentele** sau din clasele Anxietate și evitare, Reglare emoțională și conflicte și Distorsiuni cognitive. Lucrați cu o situație în șase zone editabile, apoi folosiți **Vezi tabla** pentru a citi schema împreună. Într-o ședință salvată, bifează **Păstrează fișa Tablă terapeutică** dacă doriți să o regăsiți în Cabinet. Un pas convenit, dacă este completat, intră și în **Evoluție** pentru discuția următoare. Genogramele sunt un instrument separat, în lucru.
+
 **Doliu** oferă o fișă de reflecție opțională despre pierdere, ce i-ar prinde bine persoanei azi și surse de sprijin. **Relații și cuplu** începe cu o fișă de reflecție individuală, cu câmpuri pentru situație, emoție și nevoie sau limită. Într-o ședință cu client, psihologul deblochează și deschide explicit aceste fișe. Acțiunea **Oprește și renunță la fișă** elimină formularul curent în lucru. [APA despre doliu](https://www.psychiatry.org/patients-families/prolonged-grief-disorder) · [Revizuirea intervențiilor în cuplu](https://pubmed.ncbi.nlm.nih.gov/32551734/)
 
 ## Filmotecă

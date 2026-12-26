@@ -101,4 +101,24 @@ class ClinicalWorksheetsTest {
         model.setCheckInText("Ușurare", "")
         assertNull(model.state.checkIn.customRating)
     }
+
+    @Test
+    fun boardRetainsItsClassAndOnlyTheAgreedStepAppearsInProgress() {
+        val model = SessionViewModel()
+        model.openCatalog()
+        model.openProblem(ProblemClass.COGNITIVE)
+        val kind = WorksheetKind.BOARD
+        model.openWorksheet(kind)
+        model.editWorksheet(kind, 0, "Situație fictivă")
+        model.editWorksheet(kind, 4, "O resursă")
+        val withoutStep = model.state.worksheets.getValue(kind)
+        assertNull(withoutStep.plannedStep)
+        model.editWorksheet(kind, 5, "  Pas convenit  ")
+        val answer = model.state.worksheets.getValue(kind)
+        assertEquals(ProblemClass.COGNITIVE, answer.problem)
+        val visit = SessionEntry("visit", "client", 100, worksheets = listOf(answer))
+        val register = Register(sessions = listOf(visit))
+        val planned = PlannedStep(StepReference(visit.id, kind), "Pas convenit", visit.startedAt)
+        assertEquals(listOf(planned), register.plannedSteps("client"))
+    }
 }

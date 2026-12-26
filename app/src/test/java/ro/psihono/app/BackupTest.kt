@@ -35,7 +35,7 @@ class BackupTest {
         val changed = record.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
         assertThrows(AEADBadTagException::class.java) { BackupEnvelope.decode(changed, key) }
         assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(record.copyOf(5), key) }
-        val unknownVersion = record.copyOf().apply { this[3] = 12 }
+        val unknownVersion = record.copyOf().apply { this[3] = 13 }
         assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(unknownVersion, key) }
     }
 
@@ -44,7 +44,7 @@ class BackupTest {
         val rawKey = ByteArray(32) { it.toByte() }
         val key = Base64.getUrlEncoder().withoutPadding().encodeToString(rawKey)
         val payload = """{"clients":[],"sessions":[]}""".encodeToByteArray()
-        (1..10).forEach { version ->
+        (1..11).forEach { version ->
             val header = byteArrayOf(0x50, 0x53, 0x42, version.toByte())
             val nonce = ByteArray(12) { (it + 32 * version).toByte() }
             val legacy = Cipher.getInstance("AES/GCM/NoPadding").apply {

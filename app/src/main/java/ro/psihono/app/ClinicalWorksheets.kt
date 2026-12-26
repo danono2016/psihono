@@ -42,7 +42,11 @@ enum class WorksheetKind(val label: String, val prompts: List<String>, val stepI
     PARTICIPATION("Participare și bariere", listOf("În ce situație ai vrea să participi mai ușor?",
         "Ce anume din mediu sau din felul în care sunt organizate lucrurile îți stă în cale?",
         "Ce schimbare sau sprijin ți-ar face participarea mai ușoară?",
-        "Ce ai vrea să ceri ori să discuți, dacă alegi să faci asta?"), stepIndex = 3)
+        "Ce ai vrea să ceri ori să discuți, dacă alegi să faci asta?"), stepIndex = 3),
+    BOARD("Tablă terapeutică", listOf("Ce situație punem pe tablă?",
+        "Ce ți-a trecut prin minte atunci?", "Ce ai simțit, inclusiv în corp, dacă ai observat?",
+        "Ce ai făcut sau ce ai simțit impulsul să faci?",
+        "Ce ți-a fost sau ți-ar putea fi de ajutor?", "Ce pas vreți să încercați și să revedeți?"), stepIndex = 5)
 }
 
 data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" }, val problem: ProblemClass? = null) {

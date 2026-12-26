@@ -38,6 +38,10 @@ internal fun WorksheetPanel(state: SessionState, session: SessionViewModel) {
     val detail = if (state.demo) "Demonstrație. Folosește răspunsuri fictive."
         else "Completează ce îți este util. Poți lăsa câmpuri necompletate."
     PageTitle(kind.label, detail)
+    if (kind == WorksheetKind.BOARD) {
+        TherapeuticBoardEditor(answer) { index, text -> session.editWorksheet(kind, index, text) }
+        return
+    }
     if (kind == WorksheetKind.VALUES) {
         ValueSuggestions(answer.values.first()) { session.editWorksheet(kind, 0, it) }
     }
@@ -139,6 +143,10 @@ internal fun ProgressPanel(state: SessionState, session: SessionViewModel) {
 internal fun WorksheetSummary(answer: WorksheetAnswer) {
     Heading(answer.kind.label)
     answer.problem?.let { Text(it.label) }
+    if (answer.kind == WorksheetKind.BOARD) {
+        TherapeuticBoard(answer)
+        return
+    }
     answer.values.forEachIndexed { index, value ->
         if (value.isNotBlank()) {
             Text(answer.kind.prompts[index])
