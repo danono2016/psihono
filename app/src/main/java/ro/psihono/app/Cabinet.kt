@@ -1,0 +1,86 @@
+package ro.psihono.app
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+internal fun Cabinet(state: SessionState, session: SessionViewModel) {
+    var query by remember { mutableStateOf("") }
+    var newName by remember { mutableStateOf("") }
+    val selected = state.selectedClient
+    val clients = state.register.clients.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        .sortedBy { it.name.lowercase(Locale.ROOT) }
+    LaunchedEffect(state.register.clients.size) { newName = "" }
+
+    PageTitle("Cabinet", "Versiune de test. Folosește date fictive.")
+    state.notice?.let { Text(it) }
+    if (state.busy) Text("Se salvează…")
+    ContentCard {
+        Heading("Clienți")
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it.take(120) },
+            label = { Text("Caută după nume") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = nameKeyboard
+        )
+        if (clients.isEmpty()) Text(if (query.isBlank()) "Adaugă primul client de test." else "Niciun rezultat.")
+        clients.forEach { client ->
+            Action(
+                client.name,
+                { session.selectClient(client.id) },
+                outlined = client.id != selected?.id,
+                enabled = !state.busy
+            )
+        }
+    }
+    if (selected != null) {
+        ContentCard {
+            Heading(selected.name)
+            Action("Pregătește ședința", session::prepareRegisteredVisit, enabled = !state.busy)
+            Heading("Istoricul ședințelor")
+            val entries = state.register.history(selected.id)
+            if (entries.isEmpty()) Text("Nicio ședință încheiată.")
+            entries.forEach { entry ->
+                Text(sessionDate.format(Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault())))
+                entry.checkIn?.let { checkIn ->
+                    if (checkIn.emotions.isNotEmpty()) Text(checkIn.emotions.joinToString(", ") { it.label })
+                    checkIn.intensity?.let { Text("Intensitate $it din 10") }
+                }
+            }
+        }
+    }
+    ContentCard {
+        Heading("Client nou")
+        OutlinedTextField(
+            value = newName,
+            onValueChange = { newName = it.take(120) },
+            label = { Text("Nume și prenume") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = nameKeyboard,
+            enabled = !state.busy
+        )
+        val nameInput = newName.trim()
+        Action("Adaugă client", { session.addClient(nameInput) }, enabled = nameInput.isNotEmpty() && !state.busy)
+    }
+    Action("Închide Cabinet", session::endSession, outlined = true, enabled = !state.busy)
+}
+
+private val sessionDate = DateTimeFormatter.ofPattern("dd MMMM yyyy · HH:mm", Locale.forLanguageTag("ro-RO"))
+private val nameKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)

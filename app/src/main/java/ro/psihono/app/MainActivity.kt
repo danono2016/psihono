@@ -10,9 +10,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 
 class MainActivity : ComponentActivity() {
-    private val session by lazy { ViewModelProvider(this)[SessionViewModel::class.java] }
+    private val session by lazy {
+        val factory = viewModelFactory { initializer { SessionViewModel(ClientRegister(applicationContext)) } }
+        ViewModelProvider(this, factory)[SessionViewModel::class.java]
+    }
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
     private val credentials = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         session.authenticationFinished(result.resultCode == Activity.RESULT_OK)
@@ -28,6 +33,11 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (!isChangingConfigurations) session.protectForBackground()
         super.onStop()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        session.resumeInForeground()
     }
 
     @Suppress("DEPRECATION")

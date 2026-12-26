@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,7 +27,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,6 +57,7 @@ fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate
     BackHandler(enabled = state.screen != Screen.HOME) {
         when (state.screen) {
             Screen.CLIENT -> session.requestReview()
+            Screen.CATALOG -> if (state.registeredVisit) session.requestReview() else session.endSession()
             Screen.LOCKED -> Unit
             else -> session.endSession()
         }
@@ -60,34 +66,36 @@ fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate
         Surface(modifier = Modifier.fillMaxSize(), color = Palette.background) {
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val wide = maxWidth >= 840.dp
+                val threeColumns = maxWidth >= 540.dp
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     Column(
                         Modifier.widthIn(max = 1120.dp).fillMaxSize()
                     ) {
                         val margin = if (wide) 40.dp else 24.dp
-                        val scroll = key(state.screen) { rememberScrollState() }
-                        Column(
-                            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(margin),
-                            verticalArrangement = Arrangement.spacedBy(24.dp)
-                        ) {
-                            when (state.screen) {
-                                Screen.HOME -> Home(wide, session)
-                                Screen.CATALOG -> {
-                                    PageTitle(stringResource(R.string.tests_module), "Alege o activitate pentru ședință.")
-                                    CheckInCard(session::startSession, "Pregătește check-in-ul")
-                                    Action("Înapoi", session::endSession, outlined = true)
+                        key(state.screen) {
+                            Column(
+                                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(margin),
+                                verticalArrangement = Arrangement.spacedBy(24.dp)
+                            ) {
+                                when (state.screen) {
+                                    Screen.HOME -> Home(session)
+                                    Screen.CABINET -> Cabinet(state, session)
+                                    Screen.CATALOG -> TestsGrid(threeColumns, state.registeredVisit, session)
+                                    Screen.PREVIEW -> {
+                                        val detail = if (state.registeredVisit) "Deschide modulul Teste înainte să predai tableta."
+                                            else "Demonstrație cu răspunsuri temporare."
+                                        PageTitle("Pregătește ședința", detail)
+                                        if (state.registeredVisit) Action("Deschide Teste pentru client", session::showClient)
+                                        else CheckInCard(session::showClient, "Arată clientului")
+                                        Action("Anulează", session::endSession, outlined = true)
+                                    }
+                                    Screen.CLIENT -> CheckInScreen(state, session)
+                                    Screen.REVIEW -> Review(state, session)
+                                    Screen.LOCKED -> Locked(state, canAuthenticate, authenticate, session::endSession)
                                 }
-                                Screen.PREVIEW -> {
-                                    PageTitle("Pregătește ședința", "Ședință anonimă · răspunsurile rămân temporar în memorie.")
-                                    CheckInCard(session::showClient, "Arată clientului")
-                                    Action("Înapoi", session::endSession, outlined = true)
-                                }
-                                Screen.CLIENT -> CheckInScreen(state, session)
-                                Screen.REVIEW -> Review(state, session::endSession)
-                                Screen.LOCKED -> Locked(canAuthenticate, authenticate, session::endSession)
                             }
+                            if (state.screen == Screen.CLIENT) ClientActions(session, margin)
                         }
-                        if (state.screen == Screen.CLIENT) ClientActions(session, margin)
                     }
                 }
             }
@@ -96,28 +104,11 @@ fun PsihonoApp(session: SessionViewModel, canAuthenticate: Boolean, authenticate
 }
 
 @Composable
-private fun Home(wide: Boolean, session: SessionViewModel) {
+private fun Home(session: SessionViewModel) {
     PageTitle(stringResource(R.string.app_name), "Pregătește o activitate pentru ședință.")
-    val testsModule = stringResource(R.string.tests_module)
-    if (wide) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            SessionCard(session, Modifier.weight(1f))
-            CheckInCard(session::openCatalog, testsModule, Modifier.weight(1f))
-        }
-    } else {
-        SessionCard(session)
-        CheckInCard(session::openCatalog, testsModule)
-    }
+    Action("Cabinet", session::openCabinet)
+    Action(stringResource(R.string.tests_module), session::openCatalog)
     Action("Mod demonstrativ", session::startDemo, outlined = true)
-}
-
-@Composable
-private fun SessionCard(session: SessionViewModel, modifier: Modifier = Modifier) {
-    ContentCard(modifier) {
-        Heading("Ședință anonimă")
-        Text("Poți discuta răspunsurile în ședință. La final, acestea se șterg.")
-        Action("Ședință nouă", session::startSession)
-    }
 }
 
 @Composable
@@ -175,13 +166,13 @@ private fun ClientActions(session: SessionViewModel, margin: Dp) {
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Action("Gata", session::requestReview)
-            Action("Oprește activitatea", session::endSession, outlined = true)
+            Action("Oprește activitatea", session::stopActivity, outlined = true)
         }
     }
 }
 
 @Composable
-private fun Review(state: SessionState, end: () -> Unit) {
+private fun Review(state: SessionState, session: SessionViewModel) {
     PageTitle("Reflecție", "Răspunsurile sunt vizibile în această ședință.")
     ContentCard {
         Heading("Emoții alese")
@@ -189,22 +180,39 @@ private fun Review(state: SessionState, end: () -> Unit) {
         Heading("Intensitate")
         Text(state.checkIn.intensity?.let { "$it din 10" } ?: "Necompletată")
     }
-    Action("Încheie ședința și șterge răspunsurile", end)
+    if (state.registeredVisit) {
+        var includeAnswers by remember { mutableStateOf(false) }
+        if (state.checkIn != CheckIn()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = includeAnswers, onCheckedChange = { includeAnswers = it }, enabled = !state.busy)
+                Text("Păstrează răspunsurile în istoricul ședinței")
+            }
+        }
+        state.notice?.let { Text(it) }
+        if (state.busy) Text("Se salvează ședința…")
+        Action("Încheie și salvează ședința", { session.finishRegisteredVisit(includeAnswers) }, enabled = !state.busy)
+        Action("Renunță la această ședință", session::endSession, outlined = true, enabled = !state.busy)
+    } else {
+        Action("Încheie ședința și șterge răspunsurile", session::endSession)
+    }
 }
 
 @Composable
-private fun Locked(canAuthenticate: Boolean, authenticate: () -> Unit, end: () -> Unit) {
-    PageTitle("Ședință ascunsă", "Răspunsurile sunt ascunse.")
+private fun Locked(state: SessionState, canAuthenticate: Boolean, authenticate: () -> Unit, end: () -> Unit) {
+    PageTitle(if (state.cabinetLocked) "Cabinet protejat" else "Ședință ascunsă", "Deblochează pentru a continua.")
+    state.notice?.let { Text(it) }
     if (canAuthenticate) {
-        Action("Deblochează", authenticate)
+        Action("Deblochează", authenticate, enabled = !state.busy)
     } else {
         Text("Tableta nu are o metodă de blocare configurată. Poți încheia ședința pentru a reveni la meniu.")
     }
-    Action("Încheie ședința și șterge răspunsurile", end, outlined = canAuthenticate)
+    val exitLabel = if (state.registeredVisit || state.checkIn == CheckIn()) "Revino la ecranul principal"
+        else "Încheie ședința și șterge răspunsurile"
+    Action(exitLabel, end, outlined = canAuthenticate, enabled = !state.busy)
 }
 
 @Composable
-private fun PageTitle(title: String, detail: String) {
+internal fun PageTitle(title: String, detail: String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
         Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -212,23 +220,23 @@ private fun PageTitle(title: String, detail: String) {
 }
 
 @Composable
-private fun Heading(label: String) {
+internal fun Heading(label: String) {
     Text(label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
-private fun ContentCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun ContentCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Palette.surface)) {
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 }
 
 @Composable
-private fun Action(label: String, onClick: () -> Unit, outlined: Boolean = false) {
+internal fun Action(label: String, onClick: () -> Unit, outlined: Boolean = false, enabled: Boolean = true) {
     val target = Modifier.heightIn(min = 48.dp)
     if (outlined) {
-        OutlinedButton(onClick = onClick, modifier = target) { Text(label) }
+        OutlinedButton(onClick = onClick, modifier = target, enabled = enabled) { Text(label) }
     } else {
-        Button(onClick = onClick, modifier = target) { Text(label) }
+        Button(onClick = onClick, modifier = target, enabled = enabled) { Text(label) }
     }
 }
