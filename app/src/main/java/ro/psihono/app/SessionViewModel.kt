@@ -592,6 +592,13 @@ class SessionViewModel(
         state = state.copy(worksheets = state.worksheets + (kind to answer.withValue(index, value)))
     }
 
+    fun editGenogram(genogram: Genogram) {
+        val kind = WorksheetKind.GENOGRAM
+        if (state.screen != Screen.WORKSHEET || state.activeWorksheet != kind || !genogram.valid()) return
+        val answer = state.worksheets[kind] ?: WorksheetAnswer(kind, problem = state.problem)
+        state = state.copy(worksheets = state.worksheets + (kind to answer.copy(genogram = genogram)))
+    }
+
     fun openFollowUp() {
         if (state.screen == Screen.CATALOG && state.followUp != null) state = state.copy(screen = Screen.FOLLOW_UP)
     }

@@ -181,7 +181,8 @@ internal object RegisterCodec {
                     if (entry.worksheets.isNotEmpty()) put("worksheets", JSONArray().apply {
                         entry.worksheets.forEach { answer ->
                             put(JSONObject().put("kind", answer.kind.name).put("version", WorksheetAnswer.VERSION)
-                                .put("values", JSONArray(answer.values)).put("problem", answer.problem?.name))
+                                .put("values", JSONArray(answer.values)).put("problem", answer.problem?.name)
+                                .put("genogram", answer.genogram?.let(::genogramJson)))
                         }
                     })
                     entry.followUp?.let { followUp ->
@@ -286,7 +287,8 @@ internal object RegisterCodec {
                 require(saved.getInt("version") == WorksheetAnswer.VERSION)
                 val values = saved.getJSONArray("values")
                 WorksheetAnswer(WorksheetKind.valueOf(saved.getString("kind")), List(values.length()) { values.getString(it) },
-                    if (saved.isNull("problem")) null else ProblemClass.valueOf(saved.getString("problem")))
+                    if (saved.isNull("problem")) null else ProblemClass.valueOf(saved.getString("problem")),
+                    saved.optJSONObject("genogram")?.let(::readGenogram))
                     .also { require(it.valid()) }
             }
             require(worksheets.map { it.kind }.distinct().size == worksheets.size)
@@ -374,5 +376,34 @@ internal object RegisterCodec {
         return ProfessionalDetails(LocalDate.parse(row.getString("date")),
             if (row.isNull("time")) null else LocalTime.parse(row.getString("time")),
             List(values.length()) { values.getString(it) })
+    }
+
+    private fun genogramJson(map: Genogram) = JSONObject().apply {
+        put("people", JSONArray().apply {
+            map.people.forEach { person ->
+                put(JSONObject().put("id", person.id).put("label", person.label).put("generation", person.generation))
+            }
+        })
+        put("links", JSONArray().apply {
+            map.links.forEach { link ->
+                put(JSONObject().put("from", link.from).put("to", link.to).put("kind", link.kind.name))
+            }
+        })
+    }
+
+    private fun readGenogram(json: JSONObject): Genogram {
+        val people = json.getJSONArray("people")
+        val links = json.getJSONArray("links")
+        require(people.length() <= Genogram.MAX_PEOPLE && links.length() <= Genogram.MAX_LINKS)
+        return Genogram(
+            List(people.length()) { index ->
+                val person = people.getJSONObject(index)
+                FamilyPerson(person.getString("id"), person.getString("label"), person.getInt("generation"))
+            },
+            List(links.length()) { index ->
+                val link = links.getJSONObject(index)
+                FamilyLink(link.getString("from"), link.getString("to"), FamilyLinkKind.valueOf(link.getString("kind")))
+            }
+        )
     }
 }

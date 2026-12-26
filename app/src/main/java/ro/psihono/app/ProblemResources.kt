@@ -14,7 +14,7 @@ enum class ProblemClass(val label: String, val toolLabels: List<String>) {
     OCD("TOC și compulsii", listOf(WorksheetKind.OCD_CYCLE.label, "Emoții")),
     ADDICTIONS("Adicții", listOf(WorksheetKind.ADDICTION_SUPPORT.label, "Valori personale", "Rezolvarea de probleme")),
     DEPRESSION("Depresie și izolare", listOf("Activare comportamentală", "Emoții", "Somn", "Cogniții")),
-    FAMILY("Copilărie și familie", listOf(WorksheetKind.FAMILY_RULES.label, "Emoții", "Valori personale")),
+    FAMILY("Copilărie și familie", listOf(WorksheetKind.FAMILY_RULES.label, WorksheetKind.GENOGRAM.label, "Emoții", "Valori personale")),
     COUPLE("Atașament și cuplu", listOf("Relații și cuplu", "Emoții", "Cogniții")),
     IDENTITY("Identitate și stimă de sine", listOf("Valori personale", "Cogniții", "Emoții")),
     BURNOUT("Burnout și perfecționism", listOf(WorksheetKind.PERFECTIONISM.label, "Valori personale", "Somn", "Rezolvarea de probleme", "Reglare emoțională")),

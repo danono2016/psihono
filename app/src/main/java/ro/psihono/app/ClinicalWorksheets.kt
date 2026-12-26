@@ -53,11 +53,13 @@ enum class WorksheetKind(val label: String, val prompts: List<String>, val stepI
         "A apărut o altă emoție ca reacție la prima?",
         "Ce ai observat în corp, de exemplu tensiune, căldură sau tremur?",
         "Ce ai spus sau ce ai făcut?",
-        "Ce te-a ajutat în situația asta?"))
+        "Ce te-a ajutat în situația asta?")),
+    GENOGRAM("Genograme", emptyList())
 }
 
-data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" }, val problem: ProblemClass? = null) {
-    val hasContent get() = values.any { it.isNotBlank() }
+data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" },
+                           val problem: ProblemClass? = null, val genogram: Genogram? = null) {
+    val hasContent get() = values.any { it.isNotBlank() } || genogram?.people?.isNotEmpty() == true
     val plannedStep get() = kind.stepIndex?.let { values[it].trim().takeIf(String::isNotEmpty) }
 
     fun withValue(index: Int, value: String): WorksheetAnswer {
@@ -65,7 +67,8 @@ data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = L
         return copy(values = values.mapIndexed { position, existing -> if (position == index) value else existing })
     }
 
-    fun valid() = values.size == kind.prompts.size && values.all { it.length <= MAX_TEXT } && hasContent
+    fun valid() = values.size == kind.prompts.size && values.all { it.length <= MAX_TEXT } && hasContent &&
+        if (kind == WorksheetKind.GENOGRAM) genogram?.valid() == true else genogram == null
 
     companion object {
         const val VERSION = 1

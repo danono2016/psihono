@@ -42,6 +42,10 @@ internal fun WorksheetPanel(state: SessionState, session: SessionViewModel) {
         TherapeuticBoardEditor(answer) { index, text -> session.editWorksheet(kind, index, text) }
         return
     }
+    if (kind == WorksheetKind.GENOGRAM) {
+        GenogramEditor(answer.genogram ?: Genogram(), session::editGenogram)
+        return
+    }
     if (kind == WorksheetKind.VALUES) {
         ValueSuggestions(answer.values.first()) { session.editWorksheet(kind, 0, it) }
     }
@@ -145,6 +149,13 @@ internal fun WorksheetSummary(answer: WorksheetAnswer) {
     answer.problem?.let { Text(it.label) }
     if (answer.kind == WorksheetKind.BOARD || answer.kind == WorksheetKind.BOARD_ANALYSIS) {
         TherapeuticBoard(answer)
+        return
+    }
+    if (answer.kind == WorksheetKind.GENOGRAM) {
+        answer.genogram?.let { map ->
+            GenogramDiagram(map)
+            GenogramRelationships(map)
+        }
         return
     }
     answer.values.forEachIndexed { index, value ->

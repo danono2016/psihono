@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 private val testModules = listOf(
     "Emoții", "Cogniții", "Valori personale",
     WorksheetKind.TRAUMA_RESOURCES.label, "Reglare emoțională", "Somn",
-    "Carduri metaforice", WorksheetKind.BOARD_ANALYSIS.label, "Genograme",
+    "Carduri metaforice", WorksheetKind.BOARD_ANALYSIS.label, WorksheetKind.GENOGRAM.label,
     "Relații și cuplu", "Doliu", "Fișe terapeutice",
     "Evaluare", "Plan de siguranță", "Evoluție",
     "Filmotecă", "Exerciții audio", "Ședințe",
