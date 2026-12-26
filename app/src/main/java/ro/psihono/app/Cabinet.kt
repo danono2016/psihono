@@ -32,6 +32,7 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
     Action("Idei și notițe", session::openNotes, enabled = !state.busy)
     Action("Filmotecă", { session.openResources(ResourceView.FILMS) }, outlined = true, enabled = !state.busy)
     Action("Teme pentru acasă", { session.openResources(ResourceView.HOMEWORK) }, outlined = true, enabled = !state.busy)
+    Action("Registre profesionale", session::openProfessionalRegisters, outlined = true, enabled = !state.busy)
     Action("Backup și restaurare", session::openBackup, outlined = true, enabled = !state.busy)
     ContentCard {
         Heading("Clienți")

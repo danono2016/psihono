@@ -33,7 +33,8 @@ data class Register(
     val sessions: List<SessionEntry> = emptyList(),
     val notes: List<CabinetNote> = emptyList(),
     val attachments: List<BoyaAttachment> = emptyList(),
-    val homework: List<HomeworkAssignment> = emptyList()
+    val homework: List<HomeworkAssignment> = emptyList(),
+    val professionalEntries: List<ProfessionalEntry> = emptyList()
 ) {
     fun history(clientId: String) = sessions.filter { it.clientId == clientId }.sortedByDescending { it.startedAt }
 
@@ -42,8 +43,9 @@ data class Register(
         mergeRows(sessions, restored.sessions, SessionEntry::id),
         mergeRows(notes, restored.notes, CabinetNote::id),
         mergeRows(attachments, restored.attachments, BoyaAttachment::id),
-        mergeRows(homework, restored.homework, HomeworkAssignment::id)
-    )
+        mergeRows(homework, restored.homework, HomeworkAssignment::id),
+        mergeRows(professionalEntries, restored.professionalEntries, ProfessionalEntry::id)
+    ).also { if (!it.professionalEntries.validProfessionalEntries()) throw BackupConflict() }
 
     private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
         val merged = local.associateBy(id).toMutableMap()
@@ -212,6 +214,15 @@ internal object RegisterCodec {
                     .put("assignedAt", task.assignedAt).put("reviewedAt", task.reviewedAt).put("reflection", task.reflection))
             }
         })
+        put("professionalEntries", JSONArray().apply {
+            register.professionalEntries.forEach { entry ->
+                put(JSONObject().put("id", entry.id).put("kind", entry.key.kind.name)
+                    .put("year", entry.key.year).put("volume", entry.key.volume)
+                    .put("holder", entry.holder).put("openedOn", entry.openedOn.toString())
+                    .put("number", entry.number).put("date", entry.date.toString())
+                    .put("time", entry.time?.toString()).put("values", JSONArray(entry.values)))
+            }
+        })
     }
 
     private fun fromJson(json: JSONObject): Register {
@@ -299,7 +310,20 @@ internal object RegisterCodec {
                 .also { require(it.valid() && it.clientId in knownIds) }
         }
         require(savedHomework.map { it.id }.distinct().size == savedHomework.size)
-        return Register(people, appointments, savedNotes, savedAttachments, savedHomework).also { register ->
+        val entries = json.optJSONArray("professionalEntries") ?: JSONArray()
+        val professionalEntries = List(entries.length()) { index ->
+            val row = entries.getJSONObject(index)
+            val values = row.getJSONArray("values")
+            ProfessionalEntry(
+                row.getString("id"),
+                ProfessionalBookKey(ProfessionalRegisterKind.valueOf(row.getString("kind")), row.getInt("year"), row.getInt("volume")),
+                row.getString("holder"), LocalDate.parse(row.getString("openedOn")), row.getInt("number"),
+                LocalDate.parse(row.getString("date")), if (row.isNull("time")) null else LocalTime.parse(row.getString("time")),
+                List(values.length()) { values.getString(it) }
+            )
+        }
+        require(professionalEntries.validProfessionalEntries())
+        return Register(people, appointments, savedNotes, savedAttachments, savedHomework, professionalEntries).also { register ->
             appointments.forEach { session ->
                 session.followUp?.let { require(register.mayFollowUp(session.clientId, it.step, session.id)) }
             }

@@ -17,7 +17,7 @@ import java.util.UUID
 
 enum class Screen {
     HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, SLEEP_HISTORY, CATALOG, PREVIEW, CLIENT,
-    WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, REVIEW, LOCKED
+    WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, PROFESSIONAL_REGISTERS, REVIEW, LOCKED
 }
 
 enum class BackupMode { EXPORT, IMPORT }
@@ -69,6 +69,8 @@ data class SessionState(
     val selectedAttachment: BoyaAttachment? = null,
     val pendingImportKind: BoyaKind? = null,
     val pendingAttachment: BoyaAttachment? = null,
+    val professionalBook: ProfessionalBookKey = ProfessionalBookKey(ProfessionalRegisterKind.ACTS, LocalDate.now().year, 1),
+    val professionalExportReady: Boolean = false,
     val busy: Boolean = false,
     val notice: String? = null
 ) {
@@ -79,6 +81,7 @@ class SessionViewModel(
     private val storage: RegisterStorage? = null,
     private val backup: CabinetBackup? = null,
     private val resources: ResourceLibrary? = null,
+    private val writeProfessionalPdf: ((Uri, List<ProfessionalEntry>) -> Unit)? = null,
     private val readBoya: ((Uri) -> String)? = null
 ) : ViewModel() {
     var state by mutableStateOf(SessionState())
@@ -97,6 +100,77 @@ class SessionViewModel(
     private var resourcesReturn = Screen.CABINET
     private var filmDocument: Uri? = null
     private var importUri: Uri? = null
+    private var professionalPdfUri: Uri? = null
+    private var professionalPdfBook: ProfessionalBookKey? = null
+
+    fun openProfessionalRegisters() {
+        if (state.screen == Screen.CABINET && !state.busy) {
+            state = state.copy(screen = Screen.PROFESSIONAL_REGISTERS, notice = null)
+        }
+    }
+
+    fun selectProfessionalBook(key: ProfessionalBookKey) {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || !key.valid()) return
+        discardProfessionalPdf()
+        state = state.copy(professionalBook = key, notice = null)
+    }
+
+    fun addProfessionalEntry(entry: ProfessionalEntry) {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || entry.key != state.professionalBook || !entry.valid()) return
+        accessRegister(Screen.PROFESSIONAL_REGISTERS, change = { current ->
+            val entries = current.professionalEntries
+            val sameEntry = entries.firstOrNull { it.id == entry.id }
+            if (sameEntry == entry) current else {
+                val updated = entries + entry
+                if (!updated.validProfessionalEntries()) throw ProfessionalRegisterConflict()
+                current.copy(professionalEntries = updated)
+            }
+        }) { register ->
+            state.copy(register = register, busy = false, notice = "Poziția nr. ${entry.number} a fost salvată.")
+        }
+    }
+
+    fun requestProfessionalPdf(openPicker: (String) -> Unit) {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy || professionalPdfBook != null) return
+        val key = state.professionalBook
+        if (state.register.professionalEntries.none { it.key == key }) return
+        professionalPdfBook = key
+        openPicker("Psiho-Studio-${key.kind.name.lowercase()}-${key.year}-${key.volume}.pdf")
+    }
+
+    fun professionalPdfDocumentSelected(uri: Uri?) {
+        if (professionalPdfBook == null) return
+        if (uri == null) discardProfessionalPdf() else {
+            professionalPdfUri = uri
+            state = state.copy(professionalExportReady = true)
+        }
+    }
+
+    fun discardProfessionalPdf() {
+        professionalPdfUri = null
+        professionalPdfBook = null
+        state = state.copy(professionalExportReady = false)
+    }
+
+    fun exportProfessionalPdf() {
+        if (state.screen != Screen.PROFESSIONAL_REGISTERS || state.busy) return
+        val uri = professionalPdfUri ?: return
+        val key = professionalPdfBook ?: return
+        val writer = writeProfessionalPdf ?: return
+        discardProfessionalPdf()
+        withStorage(Screen.PROFESSIONAL_REGISTERS, operation = {
+            val register = checkNotNull(storage).read()
+            val rows = register.professionalEntries.filter { it.key == key }
+            try {
+                writer(uri, rows)
+            } catch (failure: Exception) {
+                throw ProfessionalPdfFailure(failure)
+            }
+            register
+        }) { register ->
+            state.copy(register = register, busy = false, notice = "PDF-ul de probă a fost salvat.")
+        }
+    }
 
     fun openNotes() {
         if (state.screen == Screen.CABINET && !state.busy) state = state.copy(screen = Screen.NOTES, notice = null)
@@ -112,7 +186,8 @@ class SessionViewModel(
         if (state.busy) return
         if (state.screen == Screen.VISIT && (state.pendingAttachment != null || importUri != null || state.selectedAttachment != null)) {
             clearBoya()
-        } else if (state.screen in setOf(Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY)) {
+        } else if (state.screen in setOf(Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY, Screen.PROFESSIONAL_REGISTERS)) {
+            discardProfessionalPdf()
             val destination = if (state.screen == Screen.SLEEP_HISTORY) sleepHistoryReturn else Screen.CABINET
             state = state.copy(screen = destination, visitId = null, notice = null)
         }
@@ -624,7 +699,7 @@ class SessionViewModel(
             }
             Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
             Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.GUIDED_INTRO, Screen.FOLLOW_UP, Screen.SLEEP,
-            Screen.RESOURCES, Screen.REVIEW -> protect(state.screen)
+            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG, Screen.WORKSHEET_LIST -> {
                 if (state.registeredVisit || state.worksheets.isNotEmpty() || state.checkIn.hasAnswers || state.sleepLogs.isNotEmpty()) protect(state.screen)
             }
@@ -674,6 +749,7 @@ class SessionViewModel(
         draft = null
         importUri = null
         filmDocument = null
+        discardProfessionalPdf()
         state = SessionState()
     }
 
@@ -737,6 +813,8 @@ class SessionViewModel(
                 } else {
                     val message = when {
                         failure is BackupConflict -> "Copia și Cabinetul conțin versiuni diferite ale acelorași date. Restaurarea a fost oprită."
+                        failure is ProfessionalRegisterConflict -> "Numărul este deja folosit sau datele cărții diferă. Verifică poziția și încearcă din nou."
+                        failure is ProfessionalPdfFailure -> "PDF-ul nu a putut fi scris. Alege din nou destinația."
                         backupMode == BackupMode.IMPORT -> "Restaurarea nu a reușit. Verifică fișierul și cheia de recuperare."
                         backupMode == BackupMode.EXPORT -> "Copia nu a putut fi scrisă sau verificată. Încearcă din nou."
                         else -> "Datele locale nu au putut fi accesate. Încearcă din nou."
@@ -749,7 +827,8 @@ class SessionViewModel(
 
     private companion object {
         val registerLock = Any()
-        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY, Screen.RESOURCES)
+        val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
+            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS)
         val resourceSources = setOf(Screen.CATALOG, Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET,
             Screen.GUIDED_INTRO, Screen.SLEEP, Screen.REGULATION, Screen.FOLLOW_UP)
     }
