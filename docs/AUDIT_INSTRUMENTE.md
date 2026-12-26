@@ -1,6 +1,30 @@
 # Auditul instrumentelor din Psiho Studio
 
-## Concluzie
+## Auditul grilei actuale de 15 clase
+
+Am verificat ce fișe se pot deschide din fiecare clasă, cele 10 modele de teme per clasă și metadatele catalogului local. Coloana de filme numără doar încadrarea principală. Toate cele 100 de titluri au o întrebare de discuție și o rubrică de avertizare. Toate apar marcate **Nevalidat** pentru previzionare. Cele 356 de legături cu instrumente sunt propuneri tematice. Verificarea metadatelor nu include vizionarea filmelor.
+
+| Clasă | Instrumente și concluzie de produs | Filme în clasa principală |
+| --- | --- | ---: |
+| Anxietate și evitare | Cogniții, Emoții, Reglare și Rezolvarea de probleme oferă un punct de pornire. Temele documentează o predicție sau un pas accesibil. Într-un flux ulterior are sens un experiment ghidat pentru o dificultate bine definită. [NICE CG159](https://www.nice.org.uk/guidance/cg159/chapter/recommendations) | 8 |
+| TOC și compulsii | Fișa **Cercul compulsiei** separă impulsul, ritualul mental sau vizibil și efectele sale. Temele pregătesc discuția, iar unele formulări au fost revizuite pentru a evita verificarea repetată. Intervenția ERP se stabilește separat cu clinicianul. [NICE CG31](https://www.nice.org.uk/guidance/cg31/chapter/recommendations) | 4 |
+| Adicții | Fișa **Impuls și sprijin** leagă contextul, funcția percepută și sprijinul. Temele permit discutarea presiunii și revizuirea unui pas convenit. Evaluarea și intervenția se aleg pentru tipul de dependență. [NICE CG51](https://www.nice.org.uk/guidance/cg51/chapter/recommendations) | 10 |
+| Depresie și izolare | Activarea comportamentală are o fișă și un traseu de revizuire. Temele permit alegerea unei activități mici. Păstrăm Emoții, Somn și Cogniții ca suport. [NICE NG222](https://www.nice.org.uk/guidance/ng222/chapter/recommendations) | 6 |
+| Copilărie și familie | **Reguli învățate în familie** lucrează cu felul în care un adult folosește azi o regulă învățată. Temele sunt pentru adulți și pot susține reflecția despre roluri și limite. | 9 |
+| Atașament și cuplu | Fișa **Relații și cuplu** rămâne individuală și ghidată. Temele despre apropiere, ruptură și limite sunt puncte de conversație. [Roddy și colab.](https://pubmed.ncbi.nlm.nih.gov/32551734/) | 12 |
+| Identitate și stimă de sine | Valori, Cogniții și Emoții permit lucrul cu autodescrieri și exemple concrete. Temele oferă exemple situate în viața de zi cu zi. | 7 |
+| Burnout și perfecționism | **Standarde și limite** ajută la formularea unei limite observabile și la revizuirea ei. Temele includ situații cu miză mică. În lucru se ține cont și de condițiile din mediu. | 6 |
+| Doliu și pierdere | Fișa de Doliu păstrează ritmul ales de persoană. Temele oferă sprijin și reflecție în doze mici. Evaluarea doliului prelungit cere o abordare separată. [APA](https://www.psychiatry.org/patients-families/prolonged-grief-disorder) | 9 |
+| Traumă și siguranță | **Resurse în prezent** oferă alegeri pentru orientare, pauză și sprijin. Temele rămân centrate pe prezent. Procesarea traumei și planificarea siguranței au un cadru clinic separat. [OMS](https://tdr.who.int/home/our-work/global-engagement/9789240003927) · [NICE NG116](https://www.nice.org.uk/guidance/ng116/chapter/recommendations) | 7 |
+| Resurse și sens | Valori și Activare se completează printr-un pas care poate fi revizuit. Temele oferă exemple de resurse și acțiuni accesibile. | 7 |
+| Reglare emoțională și conflicte | Reglarea și Emoțiile se combină cu Rezolvarea de probleme. Temele permit alegerea unei pauze și a unui semnal de revenire. | 7 |
+| Imagine corporală și alimentație | **Imagine corporală și grijă** explorează contextul și sprijinul. Temele se concentrează pe confort și limbaj. Evaluarea tulburărilor de alimentație și tratamentul specific rămân în cadrul profesional. [NICE NG69](https://www.nice.org.uk/guidance/ng69/chapter/recommendations) | 2 |
+| Relaționare și incluziune | **Participare și bariere** mută atenția spre ce poate fi schimbat în context. Temele permit explorarea sprijinului, a accesibilității și a apartenenței. | 3 |
+| Distorsiuni cognitive | Cogniții și Rezolvarea de probleme dau un traseu pentru fapte, ipoteze și alternative. Temele pregătesc discuția pe exemple concrete. | 3 |
+
+În `0.1.0-alpha12`, intensitățile individuale apar în rezumatul datat pentru emoțiile selectate, inclusiv pentru o emoție introdusă de client. Intensitatea generală rămâne disponibilă pentru continuitatea observațiilor. Fișele adăugate sunt suport pentru conversație și documentare. Validarea clinică și previzionarea titlurilor rămân activități distincte.
+
+## Concluzia auditului inițial
 
 Grila acoperă nevoile unui cabinet generalist pentru adulți. Merită extins conținutul din trei categorii existente. **Fișe terapeutice** primește activare comportamentală și rezolvare de probleme. **Evoluție** primește obiective, măsurări repetate și feedback discutat împreună. **Cogniții** primește o fișă de reflecție și, ulterior, un experiment comportamental ales de psiholog. Aș păstra momentan cele 18 plăci din concept și aș schimba ordinea în care devin funcționale.
 

@@ -86,4 +86,25 @@ class ClinicalWorksheetsTest {
         assertTrue(text.contains("0 din 10"))
         assertTrue(answer.copy(intensity = null).summaryText(date).contains("a rămas necompletată"))
     }
+
+    @Test
+    fun individualRatingsKeepZeroAndAreClearedWhenTheEmotionIsRemoved() {
+        val model = SessionViewModel()
+        model.startDemo()
+        model.toggleEmotion(Emotion.JOY)
+        model.toggleEmotion(Emotion.WORRY)
+        model.setEmotionRating(Emotion.JOY, 0)
+        model.setEmotionRating(Emotion.WORRY, 7)
+        model.setCheckInText("Nostalgie", "")
+        model.setEmotionRating(null, 3)
+        val summary = model.state.checkIn.summaryText(LocalDate.of(2026, 12, 12))
+        assertTrue(summary.contains("bucurie (0 din 10)"))
+        assertTrue(summary.contains("îngrijorare (7 din 10)"))
+        assertTrue(summary.contains("Nostalgie (3 din 10)"))
+        model.toggleEmotion(Emotion.JOY)
+        model.toggleEmotion(Emotion.JOY)
+        assertNull(model.state.checkIn.emotionRatings[Emotion.JOY])
+        model.setCheckInText("Ușurare", "")
+        assertNull(model.state.checkIn.customRating)
+    }
 }

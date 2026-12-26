@@ -26,11 +26,20 @@ enum class ResourceView { FILMS, HOMEWORK }
 data class CheckIn(
     val emotions: Set<Emotion> = emptySet(), val intensity: Int? = null,
     val customEmotion: String = "", val context: String = "",
-    val observedOn: LocalDate? = null
+    val observedOn: LocalDate? = null,
+    val emotionRatings: Map<Emotion, Int> = emptyMap(),
+    val customRating: Int? = null
 ) {
     val hasAnswers get() = emotions.isNotEmpty() || intensity != null || customEmotion.isNotBlank() || context.isNotBlank()
 
     fun withObservationDate(fallback: LocalDate): CheckIn = if (observedOn == null) copy(observedOn = fallback) else this
+
+    fun withEmotionRating(emotion: Emotion?, value: Int?): CheckIn {
+        require(value == null || value in 0..10)
+        if (emotion == null) return if (customEmotion.isNotBlank()) copy(customRating = value) else this
+        if (emotion !in emotions) return this
+        return copy(emotionRatings = if (value == null) emotionRatings - emotion else emotionRatings + (emotion to value))
+    }
 
     companion object {
         const val MAX_EMOTION = 100
@@ -703,7 +712,8 @@ class SessionViewModel(
         if (state.screen != Screen.CLIENT) return
         val selected = state.checkIn.emotions
         val next = if (emotion in selected) selected - emotion else selected + emotion
-        state = state.copy(checkIn = state.checkIn.copy(emotions = next).withObservationDate(LocalDate.now()))
+        state = state.copy(checkIn = state.checkIn.copy(emotions = next,
+            emotionRatings = state.checkIn.emotionRatings.filterKeys { it in next }).withObservationDate(LocalDate.now()))
     }
 
     fun setIntensity(value: Int?) {
@@ -715,8 +725,15 @@ class SessionViewModel(
 
     fun setCheckInText(customEmotion: String, context: String) {
         if (state.screen == Screen.CLIENT && customEmotion.length <= CheckIn.MAX_EMOTION && context.length <= CheckIn.MAX_CONTEXT) {
-            state = state.copy(checkIn = state.checkIn.copy(customEmotion = customEmotion, context = context)
+            state = state.copy(checkIn = state.checkIn.copy(customEmotion = customEmotion, context = context,
+                customRating = state.checkIn.customRating.takeIf { customEmotion.trim() == state.checkIn.customEmotion.trim() })
                 .withObservationDate(LocalDate.now()))
+        }
+    }
+
+    fun setEmotionRating(emotion: Emotion?, value: Int?) {
+        if (state.screen == Screen.CLIENT) {
+            state = state.copy(checkIn = state.checkIn.withEmotionRating(emotion, value).withObservationDate(LocalDate.now()))
         }
     }
 

@@ -206,6 +206,7 @@ private fun CheckInScreen(state: SessionState, session: SessionViewModel) {
         }, label = { Text("Ce se întâmplă acum? Opțional") }, modifier = Modifier.fillMaxWidth(),
             maxLines = 4, keyboardOptions = nameKeyboard)
     }
+    if (!showHints) EmotionIntensityCard(state.checkIn, session::setEmotionRating)
     ObservationDateField(state.checkIn.observedOn ?: LocalDate.now(), session::setCheckInDate)
 }
 

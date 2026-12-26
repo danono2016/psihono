@@ -11,8 +11,8 @@
 10|Sprijin fără explicații lungi|Scrie o propoziție prin care ai putea cere ajutor pentru o problemă mică. Adu propoziția în ședință și vedeți dacă îți vine natural să o spui.
 [OCD|TOC și compulsii]
 01|Ce vreau să explic|Notează în câteva rânduri ce aspect al dificultății ai vrea să înțeleagă psihologul. Alege cât vrei să povestești.
-02|O situație descrisă o singură dată|Descrie pe scurt o situație deja petrecută în care ai simțit nevoia de a verifica. Adu o singură descriere la ședință.
-03|Cât spațiu ocupă|Gândește-te la o zi obișnuită și estimează grosier ce activitate a fost întârziată de verificări. Discută impactul asupra zilei.
+02|Un exemplu pentru discuție|Dacă ați ales împreună tema, notează în câteva cuvinte un exemplu deja petrecut. Poți aduce doar ideea la ședință dacă simți că ai începe să tot verifici sau să rescrii nota.
+03|Ce a rămas pe mai târziu|Alege o activitate căreia ai avut mai puțin timp să îi faci loc. Spune ce ți-ar plăcea să recapeți din acea activitate.
 04|Planul zilei și întreruperea|Notează un lucru pe care voiai să îl faci și momentul în care te-ai oprit. Alege o întrebare pentru psiholog despre ce ai observat.
 05|Activități pe care le prețuiesc|Scrie două activități cărora ai vrea să le lași mai mult loc. Alege-o pe cea despre care vrei să vorbești întâi.
 06|Sprijinul care mi se potrivește|Scrie ce fel de sprijin ai aprecia din partea unei persoane apropiate când îți e greu. Formulează-l întâi pentru discuția din ședință.
@@ -103,7 +103,7 @@
 03|Ce aleg în ședință|Scrie un lucru pe care ai vrea să-l poți alege sau întrerupe în ședință. Adu o formulare pe care psihologul s-o poată respecta imediat.
 04|Spațiul în care pot lucra|Notează ce condiții din cabinet te ajută să rămâi prezent, de exemplu poziția scaunului sau cât de des iei pauze. Alege ce vrei să discuți.
 05|Sprijin fără relatare|Gândește-te cui ai putea cere sprijin fără să explici ce s-a petrecut. Redactează pentru cabinet o cerere concretă.
-06|Momente de orientare|Alege un moment neutru și numește un sunet sau o culoare din jur, doar dacă vrei. Notează dacă ai preferat să observi altceva.
+06|Aleg ce îmi este la îndemână|Alege un detaliu neutru dintre lucrurile pe care le vezi sau le auzi, dacă îți este confortabil. Adu în discuție ce tip de reper ai prefera în ședință.
 07|Un semn că am nevoie de pauză|Scrie un semn pe care l-ai putea folosi când un exercițiu devine dificil. Discutați cum va răspunde psihologul la acel semn.
 08|O resursă din zi|Notează un lucru previzibil pe care l-ai făcut într-o zi obișnuită. Alege ce parte din rutină ai vrea să păstrezi.
 09|Preferințe pentru discuție|Notează ce mod de a vorbi îți este mai accesibil acum, de exemplu scurt, în scris ori cu pauze. Adu preferința în ședință.
@@ -131,7 +131,7 @@
 09|Ce rămâne de clarificat|Gândește-te la o situație care s-a calmat. Notează o singură întrebare pe care ai vrea să o clarifici înainte de a face un pas.
 10|Semnalul de revenire|Scrie cum ai observa că ești pregătit să revii la un subiect tensionat. Adu la ședință un semn concret pentru tine.
 [BODY|Imagine corporală și alimentație]
-01|Ce îmi permite corpul să fac|Alege o activitate obișnuită cu care te simți confortabil. Scrie ce îți permite corpul să faci în acea activitate.
+01|Condițiile în care mă simt în largul meu|Alege o activitate obișnuită pe care o consideri accesibilă. Notează un lucru din jur care o face mai comodă pentru tine.
 02|Limbaj mai neutru|Identifică o expresie critică despre corp. Găsește o formulare neutră despre situație sau despre ce ai nevoie.
 03|Confort în viața de zi cu zi|Notează o alegere care îți oferă confort într-un context obișnuit. Descrie la ce nevoie răspunde, în cuvintele tale.
 04|Ce fel de comentarii mă ajută|Scrie ce limbaj te ajută și ce comentarii ai prefera să nu primești despre corp sau alimentație. Discută cu psihologul ce vrei să comunici.

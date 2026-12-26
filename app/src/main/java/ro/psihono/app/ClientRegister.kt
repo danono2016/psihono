@@ -163,6 +163,10 @@ internal object RegisterCodec {
                         put("checkIn", JSONObject().apply {
                             put("emotions", JSONArray(checkIn.emotions.map { it.name }))
                             put("intensity", checkIn.intensity)
+                            if (checkIn.emotionRatings.isNotEmpty()) put("emotionRatings", JSONObject().apply {
+                                checkIn.emotionRatings.forEach { (emotion, rating) -> put(emotion.name, rating) }
+                            })
+                            put("customRating", checkIn.customRating)
                             put("customEmotion", checkIn.customEmotion)
                             put("context", checkIn.context)
                             checkIn.observedOn?.let { put("observedOn", it.toString()) }
@@ -261,7 +265,13 @@ internal object RegisterCodec {
                 require(custom.length <= CheckIn.MAX_EMOTION && context.length <= CheckIn.MAX_CONTEXT)
                 val selected = List(emotions.length()) { Emotion.valueOf(emotions.getString(it)) }.toSet()
                 val observedOn = if (saved.isNull("observedOn")) null else LocalDate.parse(saved.getString("observedOn"))
-                CheckIn(selected, intensity, custom, context, observedOn)
+                val ratings = saved.optJSONObject("emotionRatings")?.let { ratings ->
+                    ratings.keys().asSequence().associate { name -> Emotion.valueOf(name) to ratings.getInt(name) }
+                }.orEmpty()
+                val customRating = if (saved.isNull("customRating")) null else saved.getInt("customRating")
+                require(ratings.all { (emotion, rating) -> emotion in selected && rating in 0..10 })
+                require(customRating == null || (custom.isNotBlank() && customRating in 0..10))
+                CheckIn(selected, intensity, custom, context, observedOn, ratings, customRating)
             }
             val savedWorksheets = row.optJSONArray("worksheets") ?: JSONArray()
             val worksheets = List(savedWorksheets.length()) { position ->

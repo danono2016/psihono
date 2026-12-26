@@ -21,6 +21,8 @@ Versiunea `0.1.0-alpha10` permite pregătirea unui act profesional dintr-o ședi
 
 Versiunea `0.1.0-alpha11` oferă o probă separată pentru tipar, cu copertă, pagini numerotate și model pentru fila de certificare. [Ghidul Cabinetului](docs/CABINET.md)
 
+Versiunea `0.1.0-alpha12` adaugă șapte fișe dedicate și intensități pentru emoțiile alese, incluse în rezumatul datat. [Auditul celor 15 clase](docs/AUDIT_INSTRUMENTE.md)
+
 Fluxul Cabinet–Teste folosește check-in-ul Emoții. Psihologul alege clientul, pornește activitatea, iar la final decide dacă păstrează răspunsurile în istoricul ședinței. O ședință neîncheiată rămâne temporară. Modul demonstrativ se deschide separat.
 
 Prototipul este pentru date fictive. Stocarea locală folosește o cheie legată de dispozitiv și de metoda de blocare. Backupul portabil include și temele atribuite, jurnalele de somn, notițele, fișierele BOYA importate și fișele salvate cu revizuirile lor. [Importul BOYA și backupul](docs/CABINET.md)

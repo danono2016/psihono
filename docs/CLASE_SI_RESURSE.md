@@ -12,6 +12,10 @@
 
 Organizarea folosește clasele din filmotecă pentru a găsi instrumente și materiale de lucru. **Toate instrumentele** deschide repertoriul general. Fișele salvate dintr-o clasă păstrează contextul în care au fost începute. O fișă de același tip este completată o dată per ședință în această versiune.
 
+**Emoții** permite selectarea mai multor emoții, inclusiv o formulare proprie. În **Intensitatea fiecărei emoții**, alege emoția și o valoare între 0 și 10. Când răspunsurile sunt păstrate, rezumatul datat leagă fiecare intensitate completată de emoția ei. Valoarea 0 rămâne distinctă de un câmp lăsat liber.
+
+Șapte clase au primit fișe dedicate. Descrierea lor, sursele clinice și distribuția filmelor se găsesc în [auditul celor 15 clase](AUDIT_INSTRUMENTE.md).
+
 **Doliu** oferă o fișă de reflecție opțională despre pierdere, ce i-ar prinde bine persoanei azi și surse de sprijin. **Relații și cuplu** începe cu o fișă de reflecție individuală, cu câmpuri pentru situație, emoție și nevoie sau limită. Într-o ședință cu client, psihologul deblochează și deschide explicit aceste fișe. Acțiunea **Oprește și renunță la fișă** elimină formularul curent în lucru. [APA despre doliu](https://www.psychiatry.org/patients-families/prolonged-grief-disorder) · [Revizuirea intervențiilor în cuplu](https://pubmed.ncbi.nlm.nih.gov/32551734/)
 
 ## Filmotecă

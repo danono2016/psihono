@@ -39,14 +39,45 @@ internal fun SessionEntry.observationDate(): LocalDate = checkIn?.observedOn
     ?: Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
 
 internal fun CheckIn.summaryText(date: LocalDate): String {
-    val labels = emotions.map { it.label.lowercase(romanian) } + listOfNotNull(customEmotion.trim().takeIf(String::isNotEmpty))
+    val labels = emotions.map { it.label.lowercase(romanian).withRating(emotionRatings[it]) } +
+        listOfNotNull(customEmotion.trim().takeIf(String::isNotEmpty)?.withRating(customRating))
     val chosen = when (labels.size) {
         0 -> "nu au fost notate emoții"
         1 -> "a fost notată emoția ${labels.single()}"
         else -> "au fost notate ${labels.dropLast(1).joinToString(", ")} și ${labels.last()}"
     }
-    val rating = intensity?.let { "Intensitatea indicată a fost $it din 10." } ?: "Intensitatea a rămas necompletată."
-    return "Pe ${romanianDate.format(date)} $chosen. $rating"
+    val rating = intensity?.let {
+        if (emotionRatings.isEmpty() && customRating == null) "Intensitatea indicată a fost $it din 10."
+        else "Intensitatea generală a fost $it din 10."
+    } ?: if (emotionRatings.isEmpty() && customRating == null) "Intensitatea a rămas necompletată." else ""
+    return "Pe ${romanianDate.format(date)} $chosen. $rating".trimEnd()
+}
+
+private fun String.withRating(rating: Int?) = if (rating == null) this else "$this ($rating din 10)"
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun EmotionIntensityCard(checkIn: CheckIn, rate: (Emotion?, Int?) -> Unit) {
+    val options = checkIn.emotions.map { Triple(it.name, it.label, it) } + listOfNotNull(
+        Triple("custom", checkIn.customEmotion.trim(), null).takeIf { it.second.isNotEmpty() })
+    if (options.isEmpty()) return
+    var active by remember { mutableStateOf<String?>(null) }
+    ContentCard {
+        Heading("Intensitatea fiecărei emoții")
+        Text("Alege o emoție pentru a nota intensitatea de la 0 la 10.")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEach { (key, label, emotion) ->
+                val rating = if (emotion == null) checkIn.customRating else checkIn.emotionRatings[emotion]
+                FilterChip(selected = active == key, onClick = { active = if (active == key) null else key },
+                    label = { Text(if (rating == null) "Notează $label" else label.withRating(rating)) })
+            }
+        }
+        options.firstOrNull { it.first == active }?.let { (_, label, emotion) ->
+            val rating = if (emotion == null) checkIn.customRating else checkIn.emotionRatings[emotion]
+            Heading("Intensitate · $label")
+            RatingChoices(rating) { rate(emotion, it) }
+        }
+    }
 }
 
 internal enum class ObservationPeriod(val label: String, val days: Long?) {

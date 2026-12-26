@@ -11,19 +11,19 @@ import java.util.UUID
 
 enum class ProblemClass(val label: String, val toolLabels: List<String>) {
     ANXIETY("Anxietate și evitare", listOf("Emoții", "Cogniții", "Reglare emoțională", "Rezolvarea de probleme")),
-    OCD("TOC și compulsii", listOf("Cogniții", "Emoții")),
-    ADDICTIONS("Adicții", listOf("Cogniții", "Valori personale", "Rezolvarea de probleme")),
+    OCD("TOC și compulsii", listOf(WorksheetKind.OCD_CYCLE.label, "Emoții")),
+    ADDICTIONS("Adicții", listOf(WorksheetKind.ADDICTION_SUPPORT.label, "Valori personale", "Rezolvarea de probleme")),
     DEPRESSION("Depresie și izolare", listOf("Activare comportamentală", "Emoții", "Somn", "Cogniții")),
-    FAMILY("Copilărie și familie", listOf("Relații și cuplu", "Emoții", "Valori personale")),
+    FAMILY("Copilărie și familie", listOf(WorksheetKind.FAMILY_RULES.label, "Emoții", "Valori personale")),
     COUPLE("Atașament și cuplu", listOf("Relații și cuplu", "Emoții", "Cogniții")),
     IDENTITY("Identitate și stimă de sine", listOf("Valori personale", "Cogniții", "Emoții")),
-    BURNOUT("Burnout și perfecționism", listOf("Valori personale", "Somn", "Rezolvarea de probleme", "Reglare emoțională")),
+    BURNOUT("Burnout și perfecționism", listOf(WorksheetKind.PERFECTIONISM.label, "Valori personale", "Somn", "Rezolvarea de probleme", "Reglare emoțională")),
     GRIEF("Doliu și pierdere", listOf("Doliu", "Emoții", "Valori personale")),
-    TRAUMA("Traumă și siguranță", listOf("Emoții", "Reglare emoțională")),
+    TRAUMA("Traumă și siguranță", listOf(WorksheetKind.TRAUMA_RESOURCES.label, "Emoții", "Reglare emoțională")),
     MEANING("Resurse și sens", listOf("Valori personale", "Activare comportamentală")),
     REGULATION("Reglare emoțională și conflicte", listOf("Reglare emoțională", "Emoții", "Rezolvarea de probleme")),
-    BODY("Imagine corporală și alimentație", listOf("Emoții", "Cogniții", "Valori personale")),
-    INCLUSION("Relaționare și incluziune", listOf("Relații și cuplu", "Valori personale", "Rezolvarea de probleme")),
+    BODY("Imagine corporală și alimentație", listOf(WorksheetKind.BODY_CARE.label, "Emoții", "Valori personale")),
+    INCLUSION("Relaționare și incluziune", listOf(WorksheetKind.PARTICIPATION.label, "Valori personale", "Rezolvarea de probleme")),
     COGNITIVE("Distorsiuni cognitive", listOf("Cogniții", "Rezolvarea de probleme", "Emoții"));
 
     companion object {
