@@ -14,13 +14,17 @@ import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun NotesPanel(state: SessionState, session: SessionViewModel) {
+internal fun NotesPanel(state: SessionState, session: SessionViewModel, chooseBoya: (BoyaKind) -> Unit) {
     var query by remember { mutableStateOf("") }
     val notes = remember(state.register.notes, query) {
         state.register.notes.filter { it.matches(query) }.sortedByDescending { it.modifiedAt }
     }
     PageTitle("Idei și notițe", "Idei independente și notițe legate de ședințe.")
     Action("Notiță nouă", { session.openNote() })
+    NoteImportActions { kind ->
+        session.openNote()
+        chooseBoya(kind)
+    }
     OutlinedTextField(
         query, { query = it.take(CabinetNote.MAX_TITLE) },
         modifier = Modifier.fillMaxWidth(),
@@ -33,7 +37,7 @@ internal fun NotesPanel(state: SessionState, session: SessionViewModel) {
 }
 
 @Composable
-internal fun NoteEditor(state: SessionState, session: SessionViewModel) {
+internal fun NoteEditor(state: SessionState, session: SessionViewModel, chooseBoya: (BoyaKind) -> Unit) {
     val note = state.note ?: return
     LaunchedEffect(note, state.noteDirty, state.busy, state.notice) {
         if (state.noteDirty && !state.busy && state.notice == null) {
@@ -42,6 +46,11 @@ internal fun NoteEditor(state: SessionState, session: SessionViewModel) {
         }
     }
     PageTitle(if (note.sessionId == null) "Notiță" else "Notiță de ședință", cabinetDate(note.modifiedAt))
+    if (state.notice != null) Text(state.notice)
+    if (state.attachmentOpen) {
+        AttachmentPreview(state, session, "Atașează la notiță", "Înapoi la notiță")
+        return
+    }
     OutlinedTextField(note.title, { session.editNote(it.take(CabinetNote.MAX_TITLE), note.body, note.tags) },
         label = { Text("Titlu opțional") }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, keyboardOptions = nameKeyboard, readOnly = state.busy)
@@ -52,12 +61,24 @@ internal fun NoteEditor(state: SessionState, session: SessionViewModel) {
         label = { Text("Etichete separate prin virgulă") }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, keyboardOptions = nameKeyboard, readOnly = state.busy)
     when {
-        state.notice != null -> Text(state.notice)
         state.busy -> Text("Se salvează…")
         state.noteDirty -> Text("Salvare automată în curs…")
         state.register.notes.any { it.id == note.id } -> Text("Salvată în Cabinet.")
     }
+    Heading("Fișiere și surse")
+    NoteImportActions(!state.busy, chooseBoya)
+    state.register.attachments.filter { it.noteId == note.id }.sortedByDescending { it.importedAt }.forEach { file ->
+        Action("Deschide ${file.kind.label.replaceFirstChar { it.lowercase() }}", { session.showBoya(file.id) },
+            outlined = true, enabled = !state.busy)
+    }
     Action("Salvează și închide", { session.saveNote(close = true) }, enabled = !state.busy)
+}
+
+@Composable
+private fun NoteImportActions(enabled: Boolean = true, choose: (BoyaKind) -> Unit) {
+    Action("Importă text (.txt)", { choose(BoyaKind.TEXT) }, outlined = true, enabled = enabled)
+    Action("Importă transcrierea BOYA (.txt)", { choose(BoyaKind.TRANSCRIPT) }, outlined = true, enabled = enabled)
+    Action("Importă harta mentală BOYA (.md)", { choose(BoyaKind.MIND_MAP) }, outlined = true, enabled = enabled)
 }
 
 @Composable
@@ -79,25 +100,12 @@ private fun NoteCard(note: CabinetNote, state: SessionState, session: SessionVie
 internal fun VisitPanel(state: SessionState, session: SessionViewModel, chooseBoya: (BoyaKind) -> Unit) {
     val visit = state.register.sessions.firstOrNull { it.id == state.visitId } ?: return
     val client = state.register.clients.firstOrNull { it.id == visit.clientId } ?: return
-    val attachment = state.pendingAttachment ?: state.selectedAttachment
     PageTitle("Ședință", "${client.name} · ${cabinetDate(visit.startedAt)}")
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se procesează…")
 
-    if (attachment != null) {
-        BoyaContent(attachment)
-        if (state.pendingAttachment != null) {
-            Action("Atașează la această ședință", session::confirmBoya, enabled = !state.busy)
-        }
-        Action("Înapoi la ședință", session::clearBoya, outlined = true, enabled = !state.busy)
-        return
-    }
-
-    val pendingKind = state.pendingImportKind
-    if (pendingKind != null) {
-        Text("Fișier ${pendingKind.format} ales pentru ${pendingKind.label.lowercase()}. Verifică textul înainte de atașare.")
-        Action("Previzualizează fișierul", session::previewBoya, enabled = !state.busy)
-        Action("Anulează importul", session::clearBoya, outlined = true, enabled = !state.busy)
+    if (state.attachmentOpen) {
+        AttachmentPreview(state, session, "Atașează la această ședință", "Înapoi la ședință")
         return
     }
 
@@ -143,6 +151,21 @@ internal fun VisitPanel(state: SessionState, session: SessionViewModel, chooseBo
         NoteCard(it, state, session)
     }
     Action("Înapoi la Cabinet", session::returnToCabinet, outlined = true, enabled = !state.busy)
+}
+
+@Composable
+private fun AttachmentPreview(state: SessionState, session: SessionViewModel, confirm: String, back: String) {
+    val attachment = state.pendingAttachment ?: state.selectedAttachment
+    if (attachment != null) {
+        BoyaContent(attachment)
+        if (state.pendingAttachment != null) Action(confirm, session::confirmBoya, enabled = !state.busy)
+        Action(back, session::clearBoya, outlined = true, enabled = !state.busy)
+        return
+    }
+    val kind = state.pendingImportKind ?: return
+    Text("Fișier ${kind.format} ales pentru ${kind.label.lowercase()}. Verifică textul înainte de atașare.")
+    Action("Previzualizează fișierul", session::previewBoya, enabled = !state.busy)
+    Action("Anulează importul", session::clearBoya, outlined = true, enabled = !state.busy)
 }
 
 @Composable

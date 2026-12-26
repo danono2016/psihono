@@ -53,4 +53,21 @@ class BoyaNotesTest {
         assertTrue(note.matches("DIRECTII"))
         assertFalse(note.matches("altceva"))
     }
+
+    @Test
+    fun noteAttachmentIsIndependentOfSessionsAndRestoresWithItsNote() {
+        val note = CabinetNote("note", title = "Idee", modifiedAt = 100)
+        val other = CabinetNote("other", title = "Altă idee", modifiedAt = 101)
+        val register = Register(notes = listOf(note, other))
+        val file = BoyaAttachment("source", null, BoyaKind.TEXT, "Text fictiv", 102, note.id)
+        assertTrue(file.valid())
+        assertFalse(file.copy(sessionId = "visit").valid())
+        val imported = BoyaTranscript.attach(register, file)
+        assertEquals(imported, BoyaTranscript.attach(imported, file.copy(id = "duplicate")))
+        assertEquals(2, BoyaTranscript.attach(imported, file.copy(id = "different", noteId = other.id)).attachments.size)
+        assertEquals(imported, Register().withRestoredData(imported))
+        assertThrows(BackupConflict::class.java) {
+            Register().withRestoredData(imported.copy(notes = emptyList()))
+        }
+    }
 }

@@ -45,11 +45,17 @@ data class Register(
         mergeRows(attachments, restored.attachments, BoyaAttachment::id),
         mergeRows(homework, restored.homework, HomeworkAssignment::id),
         mergeProfessionalEntries(professionalEntries, restored.professionalEntries)
-    ).also { if (!it.hasValidProfessionalLinks()) throw BackupConflict() }
+    ).also { if (!it.hasValidProfessionalLinks() || !it.hasValidAttachmentLinks()) throw BackupConflict() }
 
     fun hasValidProfessionalLinks(): Boolean {
         val sessionIds = sessions.mapTo(mutableSetOf(), SessionEntry::id)
         return professionalEntries.all { it.sessionId == null || it.sessionId in sessionIds }
+    }
+
+    fun hasValidAttachmentLinks(): Boolean {
+        val noteIds = notes.mapTo(mutableSetOf(), CabinetNote::id)
+        val sessionIds = sessions.mapTo(mutableSetOf(), SessionEntry::id)
+        return attachments.all { it.valid() && (it.noteId in noteIds || it.sessionId in sessionIds) }
     }
 
     private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
@@ -210,6 +216,7 @@ internal object RegisterCodec {
                 put(JSONObject().apply {
                     put("id", attachment.id)
                     put("sessionId", attachment.sessionId)
+                    put("noteId", attachment.noteId)
                     put("kind", attachment.kind.name)
                     put("source", attachment.source)
                     put("importedAt", attachment.importedAt)
@@ -320,9 +327,9 @@ internal object RegisterCodec {
         }
         val savedAttachments = List(attachments.length()) { index ->
             val row = attachments.getJSONObject(index)
-            BoyaAttachment(row.getString("id"), row.getString("sessionId"), BoyaKind.valueOf(row.getString("kind")),
-                row.getString("source"), row.getLong("importedAt"))
-                .also { require(it.valid() && it.sessionId in sessionIds) }
+            BoyaAttachment(row.getString("id"), if (row.isNull("sessionId")) null else row.getString("sessionId"),
+                BoyaKind.valueOf(row.getString("kind")), row.getString("source"), row.getLong("importedAt"),
+                if (row.isNull("noteId")) null else row.getString("noteId"))
         }
         require(savedNotes.map { it.id }.distinct().size == savedNotes.size)
         require(savedAttachments.map { it.id }.distinct().size == savedAttachments.size)
@@ -355,6 +362,7 @@ internal object RegisterCodec {
         require(professionalEntries.validProfessionalEntries())
         return Register(people, appointments, savedNotes, savedAttachments, savedHomework, professionalEntries).also { register ->
             require(register.hasValidProfessionalLinks())
+            require(register.hasValidAttachmentLinks())
             appointments.forEach { session ->
                 session.followUp?.let { require(register.mayFollowUp(session.clientId, it.step, session.id)) }
             }

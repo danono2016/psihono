@@ -13,8 +13,8 @@ android {
         applicationId = "ro.psihono.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.1.0-alpha13"
+        versionCode = 14
+        versionName = "0.1.0-alpha14"
     }
 
     buildFeatures { compose = true }

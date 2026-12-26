@@ -45,6 +45,9 @@ class MainActivity : ComponentActivity() {
     private val openMindMap = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
         session.boyaDocumentSelected(BoyaKind.MIND_MAP, it)
     }
+    private val openText = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
+        session.boyaDocumentSelected(BoyaKind.TEXT, it)
+    }
     private val openFilmCatalog = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         session.selectFilmDocument(uri)
     }
@@ -82,7 +85,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun chooseBoya(kind: BoyaKind) {
-        val picker = if (kind == BoyaKind.TRANSCRIPT) openTranscript else openMindMap
+        val picker = when (kind) {
+            BoyaKind.TRANSCRIPT -> openTranscript
+            BoyaKind.MIND_MAP -> openMindMap
+            BoyaKind.TEXT -> openText
+        }
         picker.launch(arrayOf("*/*"))
     }
 

@@ -35,12 +35,18 @@ data class CabinetNote(
 }
 
 enum class BoyaKind(val label: String, val format: String) {
-    TRANSCRIPT("Transcriere BOYA", "TXT"), MIND_MAP("Hartă mentală BOYA", "Markdown (.md)")
+    TRANSCRIPT("Transcriere BOYA", "TXT"), MIND_MAP("Hartă mentală BOYA", "Markdown (.md)"),
+    TEXT("Text importat", "TXT")
 }
 
-data class BoyaAttachment(val id: String, val sessionId: String, val kind: BoyaKind, val source: String, val importedAt: Long) {
-    fun valid() = id.isNotBlank() && sessionId.isNotBlank() && importedAt > 0 &&
+data class BoyaAttachment(val id: String, val sessionId: String?, val kind: BoyaKind, val source: String, val importedAt: Long,
+                          val noteId: String? = null) {
+    fun valid() = id.isNotBlank() && ((sessionId == null) != (noteId == null)) &&
+        (sessionId ?: noteId).orEmpty().isNotBlank() && importedAt > 0 &&
         source.isNotBlank() && source.encodeToByteArray().size <= BoyaTranscript.MAX_BYTES
+
+    fun sameContent(other: BoyaAttachment) =
+        sessionId == other.sessionId && noteId == other.noteId && kind == other.kind && source == other.source
 }
 
 data class TranscriptTurn(val speaker: String, val time: String, val text: String)
@@ -73,10 +79,10 @@ internal object BoyaTranscript {
     }
 
     fun attach(register: Register, attachment: BoyaAttachment): Register {
-        require(register.sessions.any { it.id == attachment.sessionId })
-        val exists = register.attachments.any {
-            it.sessionId == attachment.sessionId && it.kind == attachment.kind && it.source == attachment.source
-        }
+        require(attachment.valid())
+        val noteId = attachment.noteId
+        require(if (noteId == null) register.sessions.any { it.id == attachment.sessionId } else register.notes.any { it.id == noteId })
+        val exists = register.attachments.any(attachment::sameContent)
         return if (exists) register else register.copy(attachments = register.attachments + attachment)
     }
 }
