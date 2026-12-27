@@ -28,11 +28,11 @@ Organizarea folosește clasele din filmotecă pentru a găsi instrumente și mat
 
 ## Filmotecă
 
-În **Cabinet → Filmotecă**, alege fișierul JSON pregătit din catalog și confirmă cu **Importă catalogul ales**. Într-o clasă, **Filme pentru această clasă** deschide filtrul ei, iar dintr-un instrument disponibil poți deschide sugestiile pentru acel instrument. Filtrele de clasă și instrument pot fi folosite împreună. Un filtru de instrument distinge potrivirile directe de asocierile secundare. Pentru Somn, asocierile sunt indirecte și privesc discuții despre ritm, epuizare și odihnă. Evaluarea și planificarea siguranței au propriile fluxuri profesionale.
+În **Cabinet → Filmotecă**, alege o clasă de probleme din grila 3 × 5 sau caută după titlu ori temă. În Teste, **Filme pentru această clasă** deschide filtrul ei, iar dintr-un instrument disponibil poți deschide sugestiile pentru acel instrument. Filtrele de clasă și instrument pot fi folosite împreună. Un filtru de instrument distinge potrivirile directe de asocierile secundare și tematice. Pentru Somn, asocierile privesc discuții despre ritm, epuizare și odihnă. Evaluarea și planificarea siguranței au propriile fluxuri profesionale.
 
 Catalogul păstrează informațiile din tabel despre teme, întrebări de discuție, durată, limbă, avertizări, starea previzionării și adresa sursă. Versiunea curentă afișează fișa de catalog și adresa pentru consultare de către psiholog. Alege și previzionează materialele înainte de o ședință. Legăturile tematice sunt editoriale și se revizuiesc pentru persoana și situația concretă. [Revizuirea despre cinema și video în terapie](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.732246/full)
 
-Fișierul personal se păstrează local și se poate importa din nou pe alt dispozitiv. Repo-ul conține formatul de import și codul aplicației. Importul confirmat înlocuiește catalogul local și nu schimbă dosarele sau temele clientului.
+Catalogul personal se păstrează în datele locale ale aplicației și trebuie instalat separat pe un dispozitiv nou.
 
 ## Teme pentru acasă
 

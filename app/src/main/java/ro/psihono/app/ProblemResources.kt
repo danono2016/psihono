@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.util.AtomicFile
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.UUID
@@ -118,31 +117,6 @@ class ResourceLibrary(private val context: Context) {
     } catch (missing: FileNotFoundException) {
         if (catalog.baseFile.exists()) throw missing
         emptyList()
-    }
-
-    fun importFilms(uri: Uri): List<FilmResource> {
-        val bytes = checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            var size = input.read(buffer)
-            while (size != -1) {
-                require(output.size() + size <= MAX_BYTES)
-                output.write(buffer, 0, size)
-                size = input.read(buffer)
-            }
-            output.toByteArray()
-        }
-        val films = decodeFilms(bytes)
-        val output = catalog.startWrite()
-        try {
-            output.write(bytes)
-            catalog.finishWrite(output)
-        } catch (failure: Exception) {
-            catalog.failWrite(output)
-            throw failure
-        }
-        check(catalog.readFully().contentEquals(bytes))
-        return films
     }
 
     private fun decodeFilms(bytes: ByteArray): List<FilmResource> {

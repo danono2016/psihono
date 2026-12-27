@@ -51,9 +51,6 @@ class MainActivity : ComponentActivity() {
     private val openText = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
         session.boyaDocumentSelected(BoyaKind.TEXT, it)
     }
-    private val openFilmCatalog = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        session.selectFilmDocument(uri)
-    }
     private val createProfessionalPdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         session.professionalPdfDocumentSelected(uri)
     }
@@ -67,9 +64,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup, ::chooseBoya,
-                { createProfessionalPdf.launch(it) }, { createClientFormPdf.launch(it) }) {
-                openFilmCatalog.launch(arrayOf("*/*"))
-            }
+                { createProfessionalPdf.launch(it) }, { createClientFormPdf.launch(it) })
         }
     }
 

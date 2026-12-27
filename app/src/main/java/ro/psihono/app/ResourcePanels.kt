@@ -27,21 +27,21 @@ import java.text.Normalizer
 import java.util.Locale
 
 @Composable
-internal fun ResourcesPanel(state: SessionState, session: SessionViewModel, chooseFilmCatalog: () -> Unit) {
+internal fun ResourcesPanel(state: SessionState, session: SessionViewModel) {
     LaunchedEffect(state.resourcesLoaded, state.busy) {
         if (!state.resourcesLoaded && !state.busy) session.loadResources()
     }
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se procesează…")
     when (state.resourceView) {
-        ResourceView.FILMS -> FilmPanel(state, session, chooseFilmCatalog)
+        ResourceView.FILMS -> FilmPanel(state)
         ResourceView.HOMEWORK -> HomeworkPanel(state, session)
     }
     Action("Înapoi", session::returnFromResources, outlined = true, enabled = !state.busy)
 }
 
 @Composable
-private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilmCatalog: () -> Unit) {
+private fun FilmPanel(state: SessionState) {
     var group by remember(state.problem) { mutableStateOf(state.problem) }
     var tool by remember(state.resourceTool) { mutableStateOf(state.resourceTool) }
     var query by remember { mutableStateOf("") }
@@ -75,12 +75,8 @@ private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilm
         Action("Înapoi la filme", { selected = null }, outlined = true)
         return
     }
-    if (state.filmImportReady) {
-        Action("Importă lista aleasă", { session.loadResources(importCatalog = true) }, enabled = !state.busy)
-    }
     if (state.resourcesLoaded && state.films.isEmpty()) {
-        Text("Filmoteca este goală.")
-        Action("Importă o listă Psiho Studio", chooseFilmCatalog, outlined = true, enabled = !state.busy)
+        Text("Filmoteca este goală pe acest dispozitiv.")
         return
     }
     OutlinedTextField(query, { query = it.take(100) }, label = { Text("Caută după titlu sau temă") }, singleLine = true,
@@ -102,9 +98,6 @@ private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilm
             }
         }
         Action("Vezi toate filmele", { browsingAll = true }, outlined = true)
-        if (state.films.isNotEmpty()) {
-            Action("Importă altă listă Psiho Studio", chooseFilmCatalog, outlined = true, enabled = !state.busy)
-        }
         return
     }
     Action("Înapoi la clase", { group = null; tool = null; query = ""; browsingAll = false }, outlined = true)

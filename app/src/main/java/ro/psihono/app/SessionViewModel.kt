@@ -68,7 +68,6 @@ data class SessionState(
     val films: List<FilmResource> = emptyList(),
     val homeworkTemplates: List<HomeworkTemplate> = emptyList(),
     val resourcesLoaded: Boolean = false,
-    val filmImportReady: Boolean = false,
     val register: Register = Register(),
     val selectedClientId: String? = null,
     val registeredVisit: Boolean = false,
@@ -116,7 +115,6 @@ class SessionViewModel(
     private var noteReturn = Screen.NOTES
     private var sleepHistoryReturn = Screen.CABINET
     private var resourcesReturn = Screen.CABINET
-    private var filmDocument: Uri? = null
     private var importUri: Uri? = null
     private var professionalPdfUri: Uri? = null
     private var professionalPdfRequest: Pair<ProfessionalBookKey, ProfessionalPdfFormat>? = null
@@ -780,35 +778,25 @@ class SessionViewModel(
 
     fun returnFromResources() {
         if (state.screen != Screen.RESOURCES || state.busy) return
-        filmDocument = null
         val staysInCabinet = resourcesReturn == Screen.CABINET
-        state = state.copy(screen = resourcesReturn, filmImportReady = false, resourcesLoaded = false,
+        state = state.copy(screen = resourcesReturn, resourcesLoaded = false,
             films = emptyList(), homeworkTemplates = emptyList(), notice = null,
             register = if (staysInCabinet) state.register else Register(),
             selectedClientId = state.selectedClientId.takeIf { staysInCabinet })
     }
 
-    fun selectFilmDocument(uri: Uri?) {
-        if (uri == null || (state.screen != Screen.RESOURCES && protectedScreen != Screen.RESOURCES)) return
-        filmDocument = uri
-        state = state.copy(filmImportReady = true, notice = null)
-    }
-
-    fun loadResources(importCatalog: Boolean = false) {
+    fun loadResources() {
         val library = resources ?: return
-        val document = filmDocument
-        if (state.screen != Screen.RESOURCES || state.busy || (importCatalog && document == null)) return
+        if (state.screen != Screen.RESOURCES || state.busy) return
         val request = accessGeneration
         state = state.copy(busy = true, notice = null)
         viewModelScope.launch {
             try {
                 val (templates, catalog) = withContext(Dispatchers.IO) {
-                    library.homework() to if (importCatalog) library.importFilms(checkNotNull(document)) else library.films()
+                    library.homework() to library.films()
                 }
                 if (request != accessGeneration) return@launch
-                if (importCatalog) filmDocument = null
-                state = state.copy(homeworkTemplates = templates, films = catalog, resourcesLoaded = true,
-                    busy = false, filmImportReady = filmDocument != null, notice = if (importCatalog) "Catalogul a fost importat." else null)
+                state = state.copy(homeworkTemplates = templates, films = catalog, resourcesLoaded = true, busy = false)
             } catch (failure: CancellationException) {
                 throw failure
             } catch (_: Exception) {
@@ -816,7 +804,7 @@ class SessionViewModel(
                 val templates = withContext(Dispatchers.IO) { runCatching { library.homework() }.getOrDefault(emptyList()) }
                 if (request != accessGeneration) return@launch
                 state = state.copy(homeworkTemplates = templates, resourcesLoaded = true, busy = false,
-                    notice = "Lista de filme nu a putut fi citită. Selectează un catalog pregătit pentru Psiho Studio.")
+                    notice = "Lista de filme nu a putut fi citită.")
             }
         }
     }
@@ -955,7 +943,6 @@ class SessionViewModel(
         recoveryKey = null
         draft = null
         importUri = null
-        filmDocument = null
         discardProfessionalPdf()
         discardClientFormExport()
         formDraft = null

@@ -62,8 +62,7 @@ fun PsihonoApp(
     chooseBackup: (BackupMode) -> Unit,
     chooseBoya: (BoyaKind) -> Unit,
     chooseProfessionalPdf: (String) -> Unit,
-    chooseClientFormPdf: (String) -> Unit,
-    chooseFilmCatalog: () -> Unit
+    chooseClientFormPdf: (String) -> Unit
 ) {
     val state = session.state
     BackHandler(enabled = state.screen != Screen.HOME) {
@@ -114,7 +113,7 @@ fun PsihonoApp(
                                     Screen.NOTE -> NoteEditor(state, session, chooseBoya)
                                     Screen.VISIT -> VisitPanel(state, session, chooseBoya)
                                     Screen.PROGRESS -> ProgressPanel(state, session)
-                                    Screen.RESOURCES -> ResourcesPanel(state, session, chooseFilmCatalog)
+                                    Screen.RESOURCES -> ResourcesPanel(state, session)
                                     Screen.SLEEP_HISTORY -> SleepHistoryPanel(state, session)
                                     Screen.CATALOG -> TestsGrid(threeColumns, state, session)
                                     Screen.PREVIEW -> {
