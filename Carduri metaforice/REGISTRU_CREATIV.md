@@ -118,3 +118,17 @@ La solicitarea lui Dan, extindem studiul dincolo de câteva simboluri și proced
 Reguli de aplicare: inventariem procedeele utilizate înaintea fiecărei serii, selectăm mecanisme diferite, alternăm scene figurative, semiabstracte și obiectuale. Verificăm simultan valoarea plastică, lizibilitatea în miniatură, relațiile organice dintre elemente și deschiderea către interpretări multiple. Culoarea nu este un cod diagnostic. Noile referințe nu schimbă automat imaginile deja acceptate.
 
 Cardul 07 cu bărbatul în fața oglinzii este confirmat de Dan; versiunea cu femeia rămâne exclusă. Concept suplimentar aprobat vizual: grădinarul care taie umbra unui copac, după corecția transparenței umbrei. Este candidat pentru integrare, fără a înlocui unilateral alt card din cele 16 active.
+
+
+## Categoria 5 — Copilărie și familie (17–20)
+
+| Card | Motiv central | Procedeu și posibile piste de explorare |
+|---|---|---|
+| 17 Calul de lemn și povara | Cal balansoar de jucărie înhămat la o căruță cu cufăr | Disproporție de rol și funcție; responsabilități, joacă, așteptări, moștenire, drum propriu. |
+| 18 Masa dintre lumi | Masă continuă care se îndoaie vertical, cu două locuri de așezare | Contradicție gravitațională locală și transformare a planului comun în limită; apropiere, distanță, reguli, granițe, feluri diferite de a vedea o situație. |
+| 19 Spațiul dintre chipuri | Două profiluri adulte delimitând în negativ profilul unui copil | Ambiguitate figură–fond semiabstractă; apartenență, spațiu propriu, influența celorlalți, protecție, identitate. |
+| 20 Leagănul timpului | Pendulul unui ceas vechi înlocuit cu un leagăn | Analogie a mișcării oscilante între funcții diferite; trecerea timpului, nostalgie, continuitate, joc, amintire și așteptare. |
+
+Patru procedee: rol disproporționat, gravitație locală, figură–fond ambiguu și analogie cinetică. Cromatică diferențiată: corai și albastru, verde sobru și crem, corai/indigo în semiabstract, violet cald și lemn. Cardurile 17–20 sunt PNG originale de 1086 × 1448 px, inspectate individual și la 120 × 160 și 180 × 240 px. Fără evaluare pe tableta fizică sau cu clienți. Pistele interpretative nu sunt concluzii diagnostice. În seriile următoare evităm repetarea calului balansoar, mesei verticale, profilurilor în negativ și ceasului, precum și a analogiei mecanice ca soluție reflexă.
+
+Stadiu: 20/60 carduri active, 5 categorii complete editorial. Cardul grădinarului rămâne candidat nenumărat, aprobat vizual, până la stabilirea locului său.
