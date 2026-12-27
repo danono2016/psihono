@@ -32,10 +32,7 @@ enum class ClientFormKind(val title: String, val filename: String, val fields: L
                 "Dacă o împrejurare excepțională, inclusiv un caz de forță majoră, împiedică desfășurarea unei ședințe, " +
                     "părțile se anunță când este posibil."
                 ),
-            "Confidențialitate" to (
-                "Psihologul respectă secretul profesional în limitele legii. Beneficiarul primește informarea " +
-                    "privind datele personale în anexa la contract. Orice înregistrare audio necesită permisiune separată, obținută în prealabil."
-                )
+            "Confidențialitate" to "Psihologul respectă secretul profesional în limitele legii."
         ) else emptyList()
 
     data class Field(
@@ -45,34 +42,6 @@ enum class ClientFormKind(val title: String, val filename: String, val fields: L
         val prefill: (Client) -> String = { "" }
     )
 }
-
-internal const val PRIVACY_ANNEX_TITLE = "Anexă la contract · Informare privind datele"
-
-internal val privacyAnnexSections = listOf(
-    "Ce date folosim și de ce" to (
-        "Cabinetul folosește datele de identificare și de contact, programările, documentele de plată și " +
-            "informațiile relevante pentru serviciul psihologic. Datele necesare contractului, prestării serviciului și " +
-            "îndeplinirii obligațiilor legale sunt prelucrate în temeiul art. 6 alin. (1) lit. b) și c) din GDPR. " +
-            "Datele privind sănătatea, când sunt necesare serviciului de îngrijire, sunt prelucrate sub secret profesional " +
-            "potrivit art. 9 alin. (2) lit. h) și alin. (3). Fără datele necesare, contractul sau serviciul poate să nu poată fi realizat."
-        ),
-    "Înregistrare, acces și păstrare" to (
-        "Înregistrarea și transcrierea sunt opționale și au fiecare nevoie de acord explicit, potrivit art. 6 alin. (1) " +
-            "lit. a) și art. 9 alin. (2) lit. a) din GDPR. Fișierele audio și transcrierile se păstrează local, pe tabletă " +
-            "sau pe un stick USB dedicat și criptat, fără servicii cloud. Cabinetul păstrează datele profesionale sub " +
-            "secret profesional și le divulgă numai în cazurile impuse de lege."
-        ),
-    "Cât timp păstrăm datele" to (
-        "Documentația profesională se păstrează potrivit normelor profesiei. Probele, rezultatele, însemnările și " +
-            "înregistrările profesionale se păstrează cel puțin 10 ani de la încheierea relației profesionale, " +
-            "dacă legea nu impune mai mult. Documentele financiar-contabile se păstrează potrivit termenelor legale aplicabile."
-        ),
-    "Drepturile tale" to (
-        "Te poți adresa cabinetului folosind datele din contract. Poți cere acces, rectificare, ștergere, restricționare, " +
-            "portabilitate sau te poți opune prelucrării, în condițiile GDPR. Poți retrage oricând acordul pentru înregistrare " +
-            "sau transcriere. Retragerea nu afectează prelucrarea legală anterioară. Poți depune o plângere la ANSPDCP (dataprotection.ro)."
-        )
-)
 
 data class ClientFormDraft(
     val clientId: String,

@@ -44,9 +44,6 @@ internal fun ClientFormsPanel(state: SessionState, session: SessionViewModel, ch
     ContentCard {
         Heading(form.kind.title)
         Text("Completează câmpurile marcate cu *.")
-        if (form.kind == ClientFormKind.CONTRACT) {
-            Text("Informarea privind datele este inclusă automat ca anexă la contract.")
-        }
         form.kind.fields.forEachIndexed { index, field ->
             FormText(form.values[index], { session.editClientForm(form.withValue(index, it)) },
                 field.label + if (field.required) " *" else "", editable, field.hint)

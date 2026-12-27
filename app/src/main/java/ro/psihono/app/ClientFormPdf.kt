@@ -27,11 +27,9 @@ internal object ClientFormPdf {
         val document = PdfDocument()
         try {
             var number = 0
-            var annex = false
             fun start() = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, ++number).create()).also {
-                it.canvas.drawText(if (annex) PRIVACY_ANNEX_TITLE else form.kind.title, MARGIN.toFloat(), 51f, title)
-                val subtitle = if (annex) "Informare furnizată potrivit art. 13 din GDPR" else "Model de lucru · De verificat înainte de semnare"
-                it.canvas.drawText(subtitle, MARGIN.toFloat(), 75f, body)
+                it.canvas.drawText(form.kind.title, MARGIN.toFloat(), 51f, title)
+                it.canvas.drawText("Model de lucru · De verificat înainte de semnare", MARGIN.toFloat(), 75f, body)
             }
             var page = start()
             var y = TOP
@@ -90,12 +88,6 @@ internal object ClientFormPdf {
             page.canvas.drawText("Semnătura și parafa psihologului", secondColumn, labelY, bold)
             page.canvas.drawLine(MARGIN.toFloat(), lineY, WIDTH / 2f - 12, lineY, body)
             page.canvas.drawLine(secondColumn, lineY, (WIDTH - MARGIN).toFloat(), lineY, body)
-            if (form.kind == ClientFormKind.CONTRACT) {
-                annex = true
-                nextPage()
-                section("Operatorul de date", "Cabinetul identificat în contract. Pentru solicitări poți folosi adresa cabinetului din contract.")
-                privacyAnnexSections.forEach { (label, clause) -> section(label, clause) }
-            }
             finish()
             document.writeTo(output)
         } finally {
