@@ -5,9 +5,9 @@ import java.time.LocalDate
 enum class ClientFormKind(val title: String, val filename: String, val fields: List<Field>, val declaration: String? = null) {
     CONTRACT("Contract de prestări servicii psihologice", "Contract", listOf(
         Field("Număr de contract"),
-        Field("Domiciliul beneficiarului"),
-        Field("CNP", false),
-        Field("Act de identitate, seria și numărul", false),
+        Field("Domiciliul beneficiarului", prefill = { it.identification?.address.orEmpty() }),
+        Field("CNP", false, prefill = { it.identification?.personalNumber.orEmpty() }),
+        Field("Act de identitate, seria și numărul", false, prefill = { it.identification?.identityDocument.orEmpty() }),
         Field("Tarif în lei pentru o ședință de 50 de minute", hint = "Introdu doar suma în lei.")
     ), "Beneficiarul confirmă că a primit explicații despre serviciu, beneficii, riscuri, alternative și limitele confidențialității, a putut pune întrebări și își dă acordul pentru serviciul descris."),
     RECORDING("Permisiune pentru înregistrare audio", "Permisiune-inregistrare", listOf(
@@ -38,7 +38,12 @@ enum class ClientFormKind(val title: String, val filename: String, val fields: L
                 )
         ) else emptyList()
 
-    data class Field(val label: String, val required: Boolean = true, val hint: String? = null)
+    data class Field(
+        val label: String,
+        val required: Boolean = true,
+        val hint: String? = null,
+        val prefill: (Client) -> String = { "" }
+    )
 }
 
 internal const val PRIVACY_ANNEX_TITLE = "Anexă la contract · Informare privind datele"
@@ -93,5 +98,11 @@ data class ClientFormDraft(
 
     companion object {
         const val MAX_TEXT = 1600
+
+        fun forClient(client: Client, provider: String): ClientFormDraft {
+            val contract = ClientFormKind.CONTRACT
+            return ClientFormDraft(client.id, client.name, provider = provider,
+                answers = mapOf(contract to contract.fields.map { it.prefill(client) }))
+        }
     }
 }

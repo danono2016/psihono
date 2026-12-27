@@ -67,12 +67,18 @@ Dintr-o ședință salvată, alege **Pregătește act pentru ședință**, apoi 
 
 ## Formulare pentru client
 
-1. În **Cabinet**, salvează clientul, deschide fișa și apasă **Formulare client**.
+1. În **Cabinet**, selectează clientul și apasă **Formulare client**.
 2. Alege contractul de psihoterapie sau acordul pentru înregistrare. Contractul include consimțământul pentru psihoterapie și anexa fixă de informare privind datele. Formularul preia numele din fișă. Poți salva datele cabinetului o singură dată pentru completarea formularelor viitoare. Profilul cabinetului se păstrează în registrul și backupul criptate.
 3. Completează rubricile documentului. În acordul de înregistrare poți consemna separat permisiunea pentru înregistrare și pentru transcriere.
 4. Apasă **Alege destinația PDF**. După revenire și deblocare, apasă **Salvează formularul PDF**, apoi deschide fișierul pentru tipărire. Protejează separat PDF-ul, deoarece poate fi citit fără cheia Cabinetului.
 
 Formularele sunt modele editabile pentru clienți adulți. Verifică textul și datele înainte de semnare. [Modelul de referință din anexa nr. 2 la Hotărârea Colegiului nr. 1/2006](https://legis.medleg.ro/legislatie/2006-hotarare-cpr-1#:~:text=CONTRACT%20DE%20PREST%C4%82RI%20SERVICII%20PSIHOLOGICE)
+
+## Fișa clientului și interviul inițial
+
+În **Cabinet**, selectează un client și deschide **Fișa clientului**. În **Date de identificare** poți actualiza numele și păstra domiciliul, CNP-ul, actul de identitate și o dată de contact, după caz. Contractul preia numele, domiciliul, CNP-ul și actul de identitate din fișă.
+
+În **Interviu inițial** poți consemna data, motivul prezentării, debutul și situațiile dificile, impactul cotidian, contextul, sprijinul și obiectivele. Întrebările sunt orientative și câmpurile de răspuns sunt opționale. Apasă **Salvează fișa** pentru a păstra completările. Fișa și interviul se stochează în registrul local și în backupul criptate. Textul interviului rămâne în fișă.
 
 ## Filmotecă
 

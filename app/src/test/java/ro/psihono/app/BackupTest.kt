@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.LocalDate
 import java.util.Base64
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -35,7 +36,7 @@ class BackupTest {
         val changed = record.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
         assertThrows(AEADBadTagException::class.java) { BackupEnvelope.decode(changed, key) }
         assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(record.copyOf(5), key) }
-        val unknownVersion = record.copyOf().apply { this[3] = 17 }
+        val unknownVersion = record.copyOf().apply { this[3] = 18 }
         assertThrows(IllegalArgumentException::class.java) { BackupEnvelope.decode(unknownVersion, key) }
     }
 
@@ -44,7 +45,7 @@ class BackupTest {
         val rawKey = ByteArray(32) { it.toByte() }
         val key = Base64.getUrlEncoder().withoutPadding().encodeToString(rawKey)
         val payload = """{"clients":[],"sessions":[]}""".encodeToByteArray()
-        (1..15).forEach { version ->
+        (1..16).forEach { version ->
             val header = byteArrayOf(0x50, 0x53, 0x42, version.toByte())
             val nonce = ByteArray(12) { (it + 32 * version).toByte() }
             val legacy = Cipher.getInstance("AES/GCM/NoPadding").apply {
@@ -81,5 +82,25 @@ class BackupTest {
             current.withRestoredData(Register(listOf(client), listOf(visit.copy(startedAt = 101))))
         }
         assertEquals(listOf(visit), current.history(client.id))
+    }
+
+    @Test
+    fun restorationPreservesProfileSectionsWhenAnOlderCopyLacksThem() {
+        val legacy = Client("client", "Client fictiv")
+        val interview = InitialInterview(LocalDate.of(2026, 12, 12), mapOf(InterviewTopic.REASON to "Text clinic fictiv"))
+        val updated = legacy.copy(identification = ClientIdentification(address = "Adresă fictivă"), initialInterview = interview)
+        val oldRegister = Register(clients = listOf(legacy))
+        val updatedRegister = Register(clients = listOf(updated))
+
+        assertEquals(updatedRegister, updatedRegister.withRestoredData(oldRegister))
+        assertEquals(updatedRegister, oldRegister.withRestoredData(updatedRegister))
+        assertThrows(BackupConflict::class.java) {
+            updatedRegister.withRestoredData(Register(clients = listOf(updated.copy(
+                initialInterview = interview.withAnswer(InterviewTopic.REASON, "Alt text")
+            ))))
+        }
+        val contract = ClientFormDraft.forClient(updated, "Cabinet fictiv")
+        assertEquals("Adresă fictivă", contract.values[1])
+        assertFalse(contract.values.contains("Text clinic fictiv"))
     }
 }

@@ -16,7 +16,15 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class Client(val id: String, val name: String)
+data class Client(
+    val id: String,
+    val name: String,
+    val identification: ClientIdentification? = null,
+    val initialInterview: InitialInterview? = null
+) {
+    fun valid() = id.isNotBlank() && name.isNotBlank() && name.length <= 120 &&
+        identification?.valid() != false && initialInterview?.valid() != false
+}
 
 data class SessionEntry(
     val id: String,
@@ -40,7 +48,13 @@ data class Register(
     fun history(clientId: String) = sessions.filter { it.clientId == clientId }.sortedByDescending { it.startedAt }
 
     fun withRestoredData(restored: Register) = Register(
-        mergeRows(clients, restored.clients, Client::id),
+        mergeRows(clients, restored.clients, Client::id) { local, backup ->
+            if (local.name != backup.name) throw BackupConflict()
+            local.copy(
+                identification = mergeProfileSection(local.identification, backup.identification),
+                initialInterview = mergeProfileSection(local.initialInterview, backup.initialInterview)
+            )
+        },
         mergeRows(sessions, restored.sessions, SessionEntry::id),
         mergeRows(notes, restored.notes, CabinetNote::id),
         mergeRows(attachments, restored.attachments, BoyaAttachment::id),
@@ -64,11 +78,20 @@ data class Register(
         return attachments.all { it.valid() && (it.noteId in noteIds || it.sessionId in sessionIds) }
     }
 
-    private fun <T> mergeRows(local: List<T>, restored: List<T>, id: (T) -> String): List<T> {
+    private fun <T> mergeProfileSection(local: T?, restored: T?): T? = when {
+        local == null -> restored
+        restored == null || restored == local -> local
+        else -> throw BackupConflict()
+    }
+
+    private fun <T> mergeRows(
+        local: List<T>, restored: List<T>, id: (T) -> String,
+        merge: (T, T) -> T = { current, imported -> if (current == imported) current else throw BackupConflict() }
+    ): List<T> {
         val merged = local.associateBy(id).toMutableMap()
         restored.forEach { row ->
-            val existing = merged.putIfAbsent(id(row), row)
-            if (existing != null && existing != row) throw BackupConflict()
+            val key = id(row)
+            merged[key] = merged[key]?.let { merge(it, row) } ?: row
         }
         return merged.values.toList()
     }
@@ -164,7 +187,22 @@ internal object RegisterCodec {
     private fun toJson(register: Register) = JSONObject().apply {
         if (register.formProvider.isNotBlank()) put("formProvider", register.formProvider)
         put("clients", JSONArray().apply {
-            register.clients.forEach { client -> put(JSONObject().put("id", client.id).put("name", client.name)) }
+            register.clients.forEach { client ->
+                put(JSONObject().apply {
+                    put("id", client.id)
+                    put("name", client.name)
+                    client.identification?.let {
+                        put("identification", JSONObject().put("address", it.address).put("personalNumber", it.personalNumber)
+                            .put("identityDocument", it.identityDocument).put("contact", it.contact))
+                    }
+                    client.initialInterview?.let { interview ->
+                        put("initialInterview", JSONObject().put("date", interview.date.toString())
+                            .put("answers", JSONObject().apply {
+                                interview.answers.forEach { (topic, answer) -> put(topic.name, answer) }
+                            }))
+                    }
+                })
+            }
         })
         put("sessions", JSONArray().apply {
             register.sessions.forEach { entry ->
@@ -263,9 +301,17 @@ internal object RegisterCodec {
         val sessions = json.getJSONArray("sessions")
         val people = List(clients.length()) { index ->
             val row = clients.getJSONObject(index)
-            Client(row.getString("id"), row.getString("name")).also {
-                require(it.id.isNotBlank() && it.name.isNotBlank() && it.name.length <= 120)
+            val identification = row.optJSONObject("identification")?.let {
+                ClientIdentification(it.getString("address"), it.getString("personalNumber"),
+                    it.getString("identityDocument"), it.getString("contact"))
             }
+            val interview = row.optJSONObject("initialInterview")?.let {
+                val answers = it.getJSONObject("answers")
+                InitialInterview(LocalDate.parse(it.getString("date")), answers.keys().asSequence().associate { key ->
+                    InterviewTopic.valueOf(key) to answers.getString(key)
+                })
+            }
+            Client(row.getString("id"), row.getString("name"), identification, interview).also { require(it.valid()) }
         }
         val knownIds = people.map { it.id }.toSet()
         require(knownIds.size == people.size)

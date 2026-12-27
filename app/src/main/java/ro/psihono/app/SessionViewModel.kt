@@ -18,7 +18,7 @@ import java.util.UUID
 enum class Screen {
     HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, SLEEP_HISTORY, CATALOG, PREVIEW, CLIENT,
     ACTIVITIES, WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, PROFESSIONAL_REGISTERS,
-    CLIENT_FORMS, REVIEW, LOCKED
+    CLIENT_PROFILE, CLIENT_FORMS, REVIEW, LOCKED
 }
 
 enum class BackupMode { EXPORT, IMPORT }
@@ -81,6 +81,8 @@ data class SessionState(
     val pendingAttachment: BoyaAttachment? = null,
     val professionalBook: ProfessionalBookKey = ProfessionalBookKey(ProfessionalRegisterKind.ACTS, LocalDate.now().year, 1),
     val professionalExportFormat: ProfessionalPdfFormat? = null,
+    val clientProfile: Client? = null,
+    val confirmProfileClose: Boolean = false,
     val clientForm: ClientFormDraft? = null,
     val clientFormExportReady: Boolean = false,
     val busy: Boolean = false,
@@ -118,14 +120,58 @@ class SessionViewModel(
     private var importUri: Uri? = null
     private var professionalPdfUri: Uri? = null
     private var professionalPdfRequest: Pair<ProfessionalBookKey, ProfessionalPdfFormat>? = null
+    private var profileDraft: Client? = null
     private var formDraft: ClientFormDraft? = null
     private var formDocument: Uri? = null
     private var formPickerPending = false
 
+    fun openClientProfile() {
+        val client = state.selectedClient ?: return
+        if (state.screen != Screen.CABINET || state.busy) return
+        profileDraft = client
+        state = state.copy(screen = Screen.CLIENT_PROFILE, clientProfile = client, notice = null)
+    }
+
+    fun editClientProfile(client: Client) {
+        if (state.screen != Screen.CLIENT_PROFILE || state.busy || client.id != state.selectedClientId) return
+        profileDraft = client
+        state = state.copy(clientProfile = client, notice = null)
+    }
+
+    fun saveClientProfile() {
+        val previous = state.selectedClient ?: return
+        val edited = state.clientProfile ?: return
+        if (state.screen != Screen.CLIENT_PROFILE || state.busy || edited.id != previous.id) return
+        val updated = edited.copy(name = edited.name.trim())
+        if (!updated.valid() || updated == previous) return
+        accessRegister(Screen.CLIENT_PROFILE, change = { register ->
+            val stored = register.clients.firstOrNull { it.id == previous.id }
+            if (stored != previous && stored != updated) throw ClientProfileConflict()
+            register.copy(clients = register.clients.map { if (it.id == updated.id) updated else it })
+        }) { register ->
+            profileDraft = updated
+            state.copy(register = register, clientProfile = updated, busy = false, notice = "Fișa clientului a fost salvată.")
+        }
+    }
+
+    fun closeClientProfile(discardChanges: Boolean = false) {
+        if (state.screen != Screen.CLIENT_PROFILE || state.busy) return
+        if (!discardChanges && state.clientProfile != state.selectedClient) {
+            state = state.copy(confirmProfileClose = true)
+            return
+        }
+        profileDraft = null
+        state = state.copy(screen = Screen.CABINET, clientProfile = null, confirmProfileClose = false, notice = null)
+    }
+
+    fun continueClientProfile() {
+        if (state.screen == Screen.CLIENT_PROFILE) state = state.copy(confirmProfileClose = false)
+    }
+
     fun openClientForms() {
         val client = state.selectedClient ?: return
         if (state.screen != Screen.CABINET || state.busy) return
-        val form = ClientFormDraft(client.id, client.name, provider = state.register.formProvider)
+        val form = ClientFormDraft.forClient(client, state.register.formProvider)
         formDraft = form
         state = state.copy(screen = Screen.CLIENT_FORMS, clientForm = form, notice = null)
     }
@@ -889,7 +935,7 @@ class SessionViewModel(
             }
             Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
             Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.GUIDED_INTRO, Screen.FOLLOW_UP, Screen.SLEEP,
-            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.CLIENT_FORMS, Screen.REVIEW -> protect(state.screen)
+            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.CLIENT_PROFILE, Screen.CLIENT_FORMS, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG, Screen.WORKSHEET_LIST, Screen.ACTIVITIES -> {
                 if (state.registeredVisit || state.hasActivityDrafts || state.worksheets.isNotEmpty()) protect(state.screen)
             }
@@ -919,6 +965,9 @@ class SessionViewModel(
                     val reopened = draft.takeIf { destination == Screen.NOTE }
                     val saved = register.notes.firstOrNull { it.id == reopened?.id }
                     state.copy(screen = destination, register = register, note = reopened, noteDirty = reopened != null && reopened != saved,
+                        clientProfile = if (destination == Screen.CLIENT_PROFILE) {
+                            profileDraft ?: register.clients.firstOrNull { it.id == state.selectedClientId }
+                        } else null,
                         clientForm = formDraft.takeIf { destination == Screen.CLIENT_FORMS },
                         cabinetLocked = false, busy = false, notice = null)
                 }
@@ -941,6 +990,7 @@ class SessionViewModel(
         importUri = null
         discardProfessionalPdf()
         discardClientFormExport()
+        profileDraft = null
         formDraft = null
         state = SessionState()
     }
@@ -960,6 +1010,8 @@ class SessionViewModel(
             guidedLocked = destination == Screen.GUIDED_INTRO,
             backupMode = state.backupMode.takeUnless { interruptedBackup },
             note = null,
+            clientProfile = null,
+            confirmProfileClose = false,
             clientForm = null,
             pendingAttachment = null,
             selectedAttachment = null,
@@ -1006,6 +1058,7 @@ class SessionViewModel(
                 } else {
                     val message = when {
                         failure is BackupConflict -> "Copia și Cabinetul conțin versiuni diferite ale acelorași date. Restaurarea a fost oprită."
+                        failure is ClientProfileConflict -> "Fișa a fost modificată între timp. Redeschide fișa pentru a vedea ultima versiune."
                         failure is ProfessionalRegisterConflict -> "Numărul este deja folosit sau datele cărții diferă. Verifică poziția și încearcă din nou."
                         failure is ProfessionalCorrectionConflict -> "Poziția a fost modificată între timp. Redeschide registrul pentru a vedea ultima versiune."
                         failure is ProfessionalPdfFailure -> "PDF-ul nu a putut fi scris. Alege din nou destinația."
@@ -1023,7 +1076,7 @@ class SessionViewModel(
         val registerLock = Any()
         val attachmentScreens = setOf(Screen.VISIT, Screen.NOTE)
         val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
-            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.CLIENT_FORMS)
+            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.CLIENT_PROFILE, Screen.CLIENT_FORMS)
         val resourceSources = setOf(Screen.CATALOG, Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET,
             Screen.GUIDED_INTRO, Screen.SLEEP, Screen.REGULATION, Screen.FOLLOW_UP)
     }

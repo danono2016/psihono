@@ -70,6 +70,7 @@ fun PsihonoApp(
                 else -> session.endSession()
             }
             Screen.BACKUP -> session.returnFromBackup()
+            Screen.CLIENT_PROFILE -> session.closeClientProfile()
             Screen.CLIENT_FORMS -> session.closeClientForms()
             Screen.NOTE -> session.saveNote(close = true)
             Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY, Screen.PROFESSIONAL_REGISTERS -> session.returnToCabinet()
@@ -96,6 +97,7 @@ fun PsihonoApp(
                                     Screen.HOME -> Home(session, threeColumns, exitApp)
                                     Screen.CABINET -> Cabinet(state, session)
                                     Screen.PROFESSIONAL_REGISTERS -> ProfessionalRegisters(state, session, chooseProfessionalPdf)
+                                    Screen.CLIENT_PROFILE -> ClientProfilePanel(state, session)
                                     Screen.CLIENT_FORMS -> ClientFormsPanel(state, session, chooseClientFormPdf)
                                     Screen.BACKUP -> BackupPanel(state, session, chooseBackup)
                                     Screen.NOTES -> NotesPanel(state, session, chooseBoya)
