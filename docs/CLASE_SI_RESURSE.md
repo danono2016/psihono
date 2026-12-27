@@ -24,6 +24,8 @@ Organizarea folosește clasele din filmotecă pentru a găsi instrumente și mat
 
 **Doliu** oferă o fișă de reflecție opțională despre pierdere, ce i-ar prinde bine persoanei azi și surse de sprijin. **Relații și cuplu** începe cu o fișă de reflecție individuală, cu câmpuri pentru situație, emoție și nevoie sau limită. Într-o ședință cu client, psihologul deblochează și deschide explicit aceste fișe. Acțiunea **Oprește și renunță la fișă** elimină formularul curent în lucru. [APA despre doliu](https://www.psychiatry.org/patients-families/prolonged-grief-disorder) · [Revizuirea intervențiilor în cuplu](https://pubmed.ncbi.nlm.nih.gov/32551734/)
 
+**Pulsul celor șase nevoi** este lângă **Genograme**, în **Teste → Toate instrumentele**. Fișa oferă șase întrebări deschise despre perioada dintre ședințe. Răspunsurile sunt opționale. Într-o ședință înregistrată alegi în **Reflecție** dacă le păstrezi în Cabinet.
+
 ## Filmotecă
 
 În **Cabinet → Filmotecă**, alege fișierul JSON pregătit din catalog și confirmă cu **Importă catalogul ales**. Într-o clasă, **Filme pentru această clasă** deschide filtrul ei, iar dintr-un instrument disponibil poți deschide sugestiile pentru acel instrument. Filtrele de clasă și instrument pot fi folosite împreună. Un filtru de instrument distinge potrivirile directe de asocierile secundare. Pentru Somn, asocierile sunt indirecte și privesc discuții despre ritm, epuizare și odihnă. Evaluarea și planificarea siguranței au propriile fluxuri profesionale.

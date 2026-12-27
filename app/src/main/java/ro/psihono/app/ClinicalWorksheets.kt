@@ -54,7 +54,15 @@ enum class WorksheetKind(val label: String, val prompts: List<String>, val stepI
         "Ce ai observat în corp, de exemplu tensiune, căldură sau tremur?",
         "Ce ai spus sau ce ai făcut?",
         "Ce te-a ajutat în situația asta?")),
-    GENOGRAM("Genograme", emptyList())
+    GENOGRAM("Genograme", emptyList()),
+    NEEDS_PULSE("Pulsul celor șase nevoi", listOf(
+        "De când nu ne-am văzut, au existat persoane pe care ai putut să te bazezi în rezolvarea unor probleme?",
+        "Au existat și lucruri noi, interesante în viața ta de când nu ne-am văzut?",
+        "În tot acest timp, ai simțit că ești important pentru cineva? Că părerea ta contează?",
+        "Ai avut momente în care te-ai simțit aproape de cineva?",
+        "Există lucruri pe care simți că le faci mai ușor decât înainte?",
+        "Ai făcut ceva, chiar și un lucru mic, ca să-i fie mai bine cuiva?"
+    ))
 }
 
 data class WorksheetAnswer(val kind: WorksheetKind, val values: List<String> = List(kind.prompts.size) { "" },
