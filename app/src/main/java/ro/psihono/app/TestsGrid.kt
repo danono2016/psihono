@@ -1,22 +1,11 @@
 package ro.psihono.app
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private val testModules = listOf(
@@ -50,7 +39,7 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
         problem != null -> problem.toolLabels
         else -> ProblemClass.entries.map { it.label }
     }
-    PageTitle(problem?.label ?: stringResource(R.string.tests_module),
+    StudioHeader(problem?.label ?: stringResource(R.string.tests_module),
         when {
             state.allTools -> "Toate instrumentele"
             problem != null -> "Instrumente și resurse pentru această clasă"
@@ -63,23 +52,10 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
     labels.chunked(columns).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { name ->
-                val action = if (!state.allTools && problem == null) {
-                    ProblemClass.fromLabel(name)?.let { group -> { session.openProblem(group) } }
-                } else actions[name]
-                val available = action != null
-                Surface(
-                    onClick = { action?.invoke() },
-                    enabled = available,
-                    modifier = Modifier.weight(1f).heightIn(min = 80.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (available) Color(0xFF223E48) else Color(0xFF162B34),
-                    contentColor = if (available) Color(0xFFF3F8F8) else Color(0xFFB4C4C9),
-                    border = BorderStroke(1.dp, if (available) Color(0xFF91C4BA) else Color(0xFF526B75))
-                ) {
-                    Box(Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-                        Text(name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+                val category = if (!state.allTools && problem == null) ProblemClass.fromLabel(name) else null
+                val action = category?.let { { session.openProblem(it) } } ?: actions[name]
+                StudioTile(name, category?.glyph ?: toolGlyph(name), { action?.invoke() },
+                    Modifier.weight(1f), enabled = action != null)
             }
         }
     }
@@ -91,4 +67,24 @@ internal fun TestsGrid(threeColumns: Boolean, state: SessionState, session: Sess
     else Action("Toate instrumentele", session::showAllTools, outlined = true)
     if (state.registeredVisit) Action("Gata", session::requestReview)
     else Action("Înapoi", session::endSession, outlined = true)
+}
+
+private fun toolGlyph(label: String) = when (label) {
+    "Emoții", "Doliu" -> StudioGlyph.Heart
+    "Cogniții", WorksheetKind.NEEDS_PULSE.label -> StudioGlyph.Thought
+    "Valori personale", "Rezolvarea de probleme" -> StudioGlyph.Compass
+    WorksheetKind.TRAUMA_RESOURCES.label, "Plan de siguranță" -> StudioGlyph.Shield
+    "Reglare emoțională" -> StudioGlyph.Waves
+    "Somn" -> StudioGlyph.Moon
+    "Carduri metaforice" -> StudioGlyph.Image
+    WorksheetKind.BOARD_ANALYSIS.label, WorksheetKind.PERFECTIONISM.label -> StudioGlyph.Pencil
+    WorksheetKind.GENOGRAM.label, WorksheetKind.FAMILY_RULES.label -> StudioGlyph.Network
+    "Relații și cuplu", WorksheetKind.PARTICIPATION.label -> StudioGlyph.People
+    "Activare comportamentală", "Evoluție" -> StudioGlyph.Trend
+    "Filmotecă" -> StudioGlyph.Film
+    "Exerciții audio" -> StudioGlyph.Audio
+    WorksheetKind.OCD_CYCLE.label -> StudioGlyph.Loop
+    WorksheetKind.ADDICTION_SUPPORT.label -> StudioGlyph.Anchor
+    WorksheetKind.BODY_CARE.label -> StudioGlyph.Leaf
+    else -> StudioGlyph.Clipboard
 }

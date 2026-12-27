@@ -88,8 +88,9 @@ fun PsihonoApp(
             else -> session.endSession()
         }
     }
-    MaterialTheme(colorScheme = Palette) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Palette.background) {
+    val screenPalette = if (state.screen.usesStudioPalette) StudioPalette else Palette
+    MaterialTheme(colorScheme = screenPalette) {
+        Surface(modifier = Modifier.fillMaxSize(), color = screenPalette.background) {
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val wide = maxWidth >= 840.dp
                 val threeColumns = maxWidth >= 540.dp
@@ -104,7 +105,7 @@ fun PsihonoApp(
                                 verticalArrangement = Arrangement.spacedBy(24.dp)
                             ) {
                                 when (state.screen) {
-                                    Screen.HOME -> Home(session)
+                                    Screen.HOME -> Home(session, threeColumns)
                                     Screen.CABINET -> Cabinet(state, session)
                                     Screen.PROFESSIONAL_REGISTERS -> ProfessionalRegisters(state, session, chooseProfessionalPdf)
                                     Screen.CLIENT_FORMS -> ClientFormsPanel(state, session, chooseClientFormPdf)
@@ -154,10 +155,21 @@ fun PsihonoApp(
 }
 
 @Composable
-private fun Home(session: SessionViewModel) {
-    PageTitle(stringResource(R.string.app_name), "Pregătește o activitate pentru ședință.")
-    Action("Cabinet", session::openCabinet)
-    Action(stringResource(R.string.tests_module), session::openCatalog)
+private fun Home(session: SessionViewModel, wide: Boolean) {
+    StudioHeader(stringResource(R.string.app_name), "Instrumentar psihoterapeutic")
+    val modules: @Composable (Modifier) -> Unit = { tile ->
+        StudioTile("Cabinet", StudioGlyph.Folder, session::openCabinet, tile,
+            detail = "Clienți, ședințe și documente")
+        StudioTile(stringResource(R.string.tests_module), StudioGlyph.Grid, session::openCatalog, tile,
+            detail = "Instrumente și exerciții pentru ședință")
+    }
+    if (wide) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            modules(Modifier.weight(1f))
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { modules(Modifier.fillMaxWidth()) }
+    }
     Action("Mod demonstrativ", session::startDemo, outlined = true)
 }
 
@@ -332,7 +344,7 @@ internal fun Heading(label: String) {
 
 @Composable
 internal fun ContentCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Palette.surface)) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 }

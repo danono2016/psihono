@@ -1,5 +1,10 @@
 package ro.psihono.app
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -12,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -26,14 +32,29 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
         .sortedBy { it.name.lowercase(Locale.ROOT) }
     LaunchedEffect(state.register.clients.size) { newName = "" }
 
-    PageTitle("Cabinet", "Versiune de test. Folosește date fictive.")
+    StudioHeader("Cabinet", "Versiune de test. Folosește date fictive.")
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se salvează…")
-    Action("Idei și notițe", session::openNotes, enabled = !state.busy)
-    Action("Filmotecă", { session.openResources(ResourceView.FILMS) }, outlined = true, enabled = !state.busy)
-    Action("Teme pentru acasă", { session.openResources(ResourceView.HOMEWORK) }, outlined = true, enabled = !state.busy)
-    Action("Registre profesionale", session::openProfessionalRegisters, outlined = true, enabled = !state.busy)
-    Action("Backup și restaurare", session::openBackup, outlined = true, enabled = !state.busy)
+    val sections = listOf<Triple<String, StudioGlyph, () -> Unit>>(
+        Triple("Idei și notițe", StudioGlyph.Pencil, session::openNotes),
+        Triple("Filmotecă", StudioGlyph.Film) { session.openResources(ResourceView.FILMS) },
+        Triple("Teme pentru acasă", StudioGlyph.Clipboard) { session.openResources(ResourceView.HOMEWORK) },
+        Triple("Registre profesionale", StudioGlyph.Folder, session::openProfessionalRegisters),
+        Triple("Backup și restaurare", StudioGlyph.Shield, session::openBackup)
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 540.dp) 3 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            sections.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (label, glyph, action) ->
+                        StudioTile(label, glyph, action, Modifier.weight(1f), enabled = !state.busy, compact = true)
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
     ContentCard {
         Heading("Clienți")
         OutlinedTextField(
