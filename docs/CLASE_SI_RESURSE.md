@@ -36,7 +36,7 @@ Catalogul personal se păstrează în datele locale ale aplicației și trebuie 
 
 ## Teme pentru acasă
 
-Fiecare clasă are **10 texte originale în română pentru adulți**. Modelele sunt materiale de lucru pentru psiholog. Alege o temă, adaptează textul cu persoana și decideți când o veți discuta. Din **Cabinet**, selectează clientul, deschide **Teme pentru acasă**, alege modelul și apasă **Salvează tema convenită**. În **Temele clientului** poți redeschide tema, consemna observările și o marca drept discutată. Atribuirile intră în backupul Cabinetului.
+Din **Cabinet → Teme pentru acasă**, alege o clasă din grila 3 × 5. Ordinea este aceeași ca în Filmotecă. Fiecare clasă are **10 modele de teme în română pentru adulți**. Poți consulta modelele direct. Pentru a salva o temă, selectează întâi clientul în Cabinet, apoi alege și adaptează modelul și apasă **Salvează tema convenită**. În **Temele clientului** poți redeschide tema, consemna observările și o marca drept discutată. Atribuirile intră în backupul Cabinetului.
 
 Structura folosește ideea unei sarcini alese împreună, concrete și revizuite la următoarea întâlnire. Pentru ariile sensibile, propunerile se limitează la observație, preferințe, resurse și discuție cu psihologul. [Michael A. Tompkins, *Psihoterapeuții dau teme pentru acasă*](https://www.psihoshop.ro/carte.php?idb=166) · [Meta-analiza Kazantzis și colab.](https://pubmed.ncbi.nlm.nih.gov/27816086/)
 

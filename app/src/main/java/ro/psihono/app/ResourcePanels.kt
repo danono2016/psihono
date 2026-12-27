@@ -82,21 +82,7 @@ private fun FilmPanel(state: SessionState) {
     OutlinedTextField(query, { query = it.take(100) }, label = { Text("Caută după titlu sau temă") }, singleLine = true,
         modifier = Modifier.fillMaxWidth(), keyboardOptions = nameKeyboard)
     if (showClassGrid) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProblemClass.entries.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { option ->
-                        OutlinedButton(
-                            onClick = { group = option },
-                            modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                        ) {
-                            Text(option.label, textAlign = TextAlign.Center)
-                        }
-                    }
-                }
-            }
-        }
+        ResourceClassGrid { group = it }
         Action("Vezi toate filmele", { browsingAll = true }, outlined = true)
         return
     }
@@ -136,7 +122,8 @@ private fun filmSearchText(text: String) =
 
 @Composable
 private fun HomeworkPanel(state: SessionState, session: SessionViewModel) {
-    var group by remember(state.problem) { mutableStateOf<ProblemClass?>(state.problem ?: ProblemClass.entries.first()) }
+    var group by remember(state.problem) { mutableStateOf(state.problem) }
+    var browsingAll by remember { mutableStateOf(false) }
     var assigned by remember { mutableStateOf(false) }
     var template by remember(group, assigned) { mutableStateOf<HomeworkTemplate?>(null) }
     var assignment by remember(group, assigned) { mutableStateOf<HomeworkAssignment?>(null) }
@@ -175,7 +162,12 @@ private fun HomeworkPanel(state: SessionState, session: SessionViewModel) {
         }
         return
     }
-    ResourceChoice("Clasă", group, "Toate clasele", ProblemClass.entries, ProblemClass::label) { group = it }
+    if (group == null && !browsingAll) {
+        Heading("Alege clasa de probleme")
+        ResourceClassGrid { group = it }
+        Action("Vezi toate temele", { browsingAll = true }, outlined = true)
+        return
+    }
     val chosen = template
     if (chosen != null) {
         var instruction by remember(chosen.id) { mutableStateOf(chosen.instruction) }
@@ -194,10 +186,12 @@ private fun HomeworkPanel(state: SessionState, session: SessionViewModel) {
         }
         return
     }
+    Action("Înapoi la clase", { group = null; browsingAll = false }, outlined = true)
+    group?.let { Heading(it.label) }
     Text("Alege și adaptează o temă împreună cu clientul. Modelele sunt pentru adulți.")
     val templates = state.homeworkTemplates.filter { group == null || it.problem == group }
     Text("Modele disponibile · ${templates.size}")
-    var limit by remember(group) { mutableStateOf(10) }
+    var limit by remember(group, browsingAll) { mutableStateOf(10) }
     templates.take(limit).forEach { item ->
         ContentCard {
             Heading(item.title)
@@ -206,6 +200,25 @@ private fun HomeworkPanel(state: SessionState, session: SessionViewModel) {
         }
     }
     if (limit < templates.size) Action("Arată mai multe teme", { limit += 10 }, outlined = true)
+}
+
+@Composable
+private fun ResourceClassGrid(onChoose: (ProblemClass) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ProblemClass.entries.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { option ->
+                    OutlinedButton(
+                        onClick = { onChoose(option) },
+                        modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text(option.label, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
