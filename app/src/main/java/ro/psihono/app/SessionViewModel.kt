@@ -606,10 +606,6 @@ class SessionViewModel(
         }
     }
 
-    fun startDemo() {
-        if (state.screen == Screen.HOME) state = SessionState(screen = Screen.CLIENT, demo = true)
-    }
-
     fun showClient() {
         if (state.screen == Screen.PREVIEW) {
             state = state.copy(screen = if (state.registeredVisit) Screen.CATALOG else Screen.CLIENT)

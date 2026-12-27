@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -46,9 +45,6 @@ internal val StudioPalette = darkColorScheme(
     surfaceVariant = Color(0xFF2B4550), onSurfaceVariant = Color(0xFFC1D3D3),
     outline = Color(0xFF91AAA9), outlineVariant = Color(0xFF47636D)
 )
-
-internal val Screen.usesStudioPalette: Boolean
-    get() = this == Screen.HOME || this == Screen.CATALOG || this == Screen.RESOURCES
 
 private val Mint = Color(0xFFA8D7C6)
 private val Coral = Color(0xFFF0A794)
@@ -132,7 +128,6 @@ internal fun StudioTile(
     compact: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
-    val darkSurface = colors.background.luminance() < 0.35f
     val iconColor = if (enabled) glyph.tint else colors.onSurfaceVariant
     Surface(
         onClick = onClick,
@@ -148,12 +143,7 @@ internal fun StudioTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
         ) {
-            val wellColor = when {
-                !enabled -> colors.surfaceVariant
-                darkSurface -> iconColor.copy(alpha = 0.12f)
-                else -> colors.primaryContainer
-            }
-            val strokeColor = if (enabled && !darkSurface) colors.primary else iconColor
+            val wellColor = if (enabled) iconColor.copy(alpha = 0.12f) else colors.surfaceVariant
             Box(
                 Modifier.size(if (compact) 32.dp else 50.dp).background(wellColor, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
@@ -161,7 +151,7 @@ internal fun StudioTile(
                 val path = remember(glyph) { PathParser().parsePathString(glyph.pathData).toPath() }
                 Canvas(Modifier.size(if (compact) 20.dp else 29.dp)) {
                     scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
-                        drawPath(path, strokeColor, style = Stroke(width = 1.65f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(path, iconColor, style = Stroke(width = 1.65f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
                 }
             }

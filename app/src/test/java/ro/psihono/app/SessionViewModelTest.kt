@@ -75,9 +75,11 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun demoStartsWithEmptyTemporaryAnswers() {
+    fun checkInOpenedFromTestsStartsWithEmptyTemporaryAnswers() {
         val model = SessionViewModel()
-        model.startDemo()
+        model.openCatalog()
+        model.openCheckIn()
+        model.showClient()
         assertTrue(model.state.demo)
         assertEquals(Screen.CLIENT, model.state.screen)
         assertEquals(CheckIn(), model.state.checkIn)

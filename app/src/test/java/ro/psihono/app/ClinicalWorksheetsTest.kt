@@ -84,7 +84,9 @@ class ClinicalWorksheetsTest {
     @Test
     fun individualRatingsStaySeparateAndAreClearedWhenTheEmotionIsRemoved() {
         val model = SessionViewModel()
-        model.startDemo()
+        model.openCatalog()
+        model.openCheckIn()
+        model.showClient()
         model.toggleEmotion(Emotion.JOY)
         model.toggleEmotion(Emotion.WORRY)
         model.setEmotionRating(Emotion.JOY, 1)

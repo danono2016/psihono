@@ -26,7 +26,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
@@ -43,16 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-
-private val Palette = lightColorScheme(
-    primary = Color(0xFF245B50), onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCECE4), onPrimaryContainer = Color(0xFF203D35),
-    secondaryContainer = Color(0xFFDCECE4), onSecondaryContainer = Color(0xFF203D35),
-    background = Color(0xFFF7F6F1), onBackground = Color(0xFF222A26),
-    surface = Color(0xFFFFFEFA), onSurface = Color(0xFF222A26),
-    surfaceVariant = Color(0xFFE9EEE8), onSurfaceVariant = Color(0xFF3D4B44),
-    outline = Color(0xFF68796F)
-)
 
 @Composable
 fun PsihonoApp(
@@ -88,9 +76,8 @@ fun PsihonoApp(
             else -> session.endSession()
         }
     }
-    val screenPalette = if (state.screen.usesStudioPalette) StudioPalette else Palette
-    MaterialTheme(colorScheme = screenPalette) {
-        Surface(modifier = Modifier.fillMaxSize(), color = screenPalette.background) {
+    MaterialTheme(colorScheme = StudioPalette) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val wide = maxWidth >= 840.dp
                 val threeColumns = maxWidth >= 540.dp
@@ -170,7 +157,6 @@ private fun Home(session: SessionViewModel, wide: Boolean) {
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { modules(Modifier.fillMaxWidth()) }
     }
-    Action("Mod demonstrativ", session::startDemo, outlined = true)
 }
 
 @Composable
@@ -212,7 +198,7 @@ private fun CheckInScreen(state: SessionState, session: SessionViewModel) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClientActions(state: SessionState, session: SessionViewModel, margin: Dp) {
-    Surface(Modifier.fillMaxWidth(), color = Palette.surface, tonalElevation = 1.dp) {
+    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         FlowRow(
             modifier = Modifier.padding(horizontal = margin, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
