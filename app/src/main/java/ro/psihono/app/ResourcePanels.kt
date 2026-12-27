@@ -2,8 +2,8 @@ package ro.psihono.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -45,11 +45,12 @@ private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilm
     var group by remember(state.problem) { mutableStateOf(state.problem) }
     var tool by remember(state.resourceTool) { mutableStateOf(state.resourceTool) }
     var query by remember { mutableStateOf("") }
-    var showClasses by remember { mutableStateOf(false) }
+    var browsingAll by remember { mutableStateOf(false) }
     var selected by remember(group, tool, query, state.films) { mutableStateOf<FilmResource?>(null) }
     var limit by remember(group, tool, query) { mutableStateOf(12) }
     val uriHandler = LocalUriHandler.current
-    PageTitle("Filmotecă", "Selecție pentru psiholog. Previzualizează filmul înainte de folosire.")
+    val showClassGrid = group == null && tool == null && query.isBlank() && !browsingAll
+    PageTitle("Filmotecă", if (showClassGrid) "Alege clasa de probleme" else "Previzualizează filmul înainte de folosire.")
     val open = selected
     if (open != null) {
         var linkError by remember(open) { mutableStateOf(false) }
@@ -84,29 +85,30 @@ private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilm
     }
     OutlinedTextField(query, { query = it.take(100) }, label = { Text("Caută după titlu sau temă") }, singleLine = true,
         modifier = Modifier.fillMaxWidth(), keyboardOptions = nameKeyboard)
-    Action(if (showClasses) "Ascunde clasele" else group?.label ?: "Alege o clasă de probleme",
-        { showClasses = !showClasses }, outlined = true)
-    if (showClasses) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = if (maxWidth >= 540.dp) 3 else 2
-            Column {
-                ProblemClass.entries.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { option ->
-                            OutlinedButton(onClick = {
-                                group = option
-                                tool = null
-                                showClasses = false
-                            }, modifier = Modifier.weight(1f).heightIn(min = 60.dp)) {
-                                Text(option.label, textAlign = TextAlign.Center)
-                            }
+    if (showClassGrid) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProblemClass.entries.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { option ->
+                        OutlinedButton(
+                            onClick = { group = option },
+                            modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                        ) {
+                            Text(option.label, textAlign = TextAlign.Center)
                         }
                     }
                 }
             }
         }
-        Action("Toate clasele", { group = null; tool = null; showClasses = false }, outlined = true)
+        Action("Vezi toate filmele", { browsingAll = true }, outlined = true)
+        if (state.films.isNotEmpty()) {
+            Action("Importă altă listă Psiho Studio", chooseFilmCatalog, outlined = true, enabled = !state.busy)
+        }
+        return
     }
+    Action("Înapoi la clase", { group = null; tool = null; query = ""; browsingAll = false }, outlined = true)
+    group?.let { Heading(it.label) }
     val tools = remember(state.films, group) {
         val collator = Collator.getInstance(Locale.forLanguageTag("ro"))
         FilmTool.entries.filter { option ->
@@ -114,9 +116,6 @@ private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilm
         }.sortedWith { a, b -> collator.compare(a.label, b.label) }
     }
     ResourceChoice("Instrument", tool, "Toate instrumentele", tools, FilmTool::label) { tool = it }
-    if (group != null || tool != null || query.isNotBlank()) {
-        Action("Șterge filtrele", { group = null; tool = null; query = ""; showClasses = false }, outlined = true)
-    }
     val matches = remember(state.films, group, tool, query) {
         val needle = filmSearchText(query.trim())
         state.films.filter { film ->
@@ -135,7 +134,6 @@ private fun FilmPanel(state: SessionState, session: SessionViewModel, chooseFilm
         }
     }
     if (limit < matches.size) Action("Arată mai multe filme", { limit += 12 }, outlined = true)
-    if (state.films.isNotEmpty()) Action("Importă altă listă Psiho Studio", chooseFilmCatalog, outlined = true, enabled = !state.busy)
 }
 
 private val filmDiacritics = Regex("\\p{M}+")

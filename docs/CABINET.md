@@ -76,6 +76,6 @@ Formularele sunt modele editabile pentru clienți adulți. Verifică textul și 
 
 ## Filmotecă
 
-Deschide **Filmotecă** din Cabinet. Catalogul instalat pe dispozitiv apare direct și poate fi căutat după titlu sau temă, inclusiv fără diacritice. Poți alege o clasă din grilă, apoi un instrument. Asocierile după temă sunt etichetate separat de potrivirile din catalog.
+Deschide **Filmotecă** din Cabinet. Cele 15 clase apar direct în grila 3 × 5, în ordinea din Teste. Alege o clasă pentru filmele ei, apoi restrânge lista după instrument. Poți căuta direct după titlu sau temă, inclusiv fără diacritice. Asocierile după temă sunt etichetate separat de potrivirile din catalog.
 
-În fișa filmului, **Deschide pagina filmului** deschide linkul sursă. Lista se poate consulta offline, iar paginile filmelor se deschid online. Un catalog privat se păstrează în datele locale ale aplicației. Comanda de import pentru un catalog Psiho Studio este disponibilă la finalul listei.
+În fișa filmului, **Deschide pagina filmului** deschide linkul sursă. Lista se poate consulta offline, iar paginile filmelor se deschid online. Un catalog privat se păstrează în datele locale ale aplicației. Comanda de import pentru un catalog Psiho Studio este disponibilă sub grila de clase.
