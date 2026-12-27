@@ -132,3 +132,19 @@ Cardul 07 cu bărbatul în fața oglinzii este confirmat de Dan; versiunea cu fe
 Patru procedee: rol disproporționat, gravitație locală, figură–fond ambiguu și analogie cinetică. Cromatică diferențiată: corai și albastru, verde sobru și crem, corai/indigo în semiabstract, violet cald și lemn. Cardurile 17–20 sunt PNG originale de 1086 × 1448 px, inspectate individual și la 120 × 160 și 180 × 240 px. Fără evaluare pe tableta fizică sau cu clienți. Pistele interpretative nu sunt concluzii diagnostice. În seriile următoare evităm repetarea calului balansoar, mesei verticale, profilurilor în negativ și ceasului, precum și a analogiei mecanice ca soluție reflexă.
 
 Stadiu: 20/60 carduri active, 5 categorii complete editorial. Cardul grădinarului rămâne candidat nenumărat, aprobat vizual, până la stabilirea locului său.
+
+
+## Categoria 6 — Atașament și cuplu (21–24)
+
+Dan a apreciat în mod deosebit stilul pictural al categoriei 5 și a cerut păstrarea acesteia exact așa. Continuăm în aceeași direcție estetică, fără șabloane decorative.
+
+| Card | Motiv central | Procedeu și posibile piste de explorare |
+|---|---|---|
+| 21 Banca celor două anotimpuri | Doi oameni pe aceeași bancă, în anotimpuri coexistente | Sincronie fizică și asincronie atmosferică/temporală; apropiere și experiențe afective diferite, ritm, perspectivă. |
+| 22 Acordeonul dintre noi | Două persoane țin capetele unui acordeon cu burduf asimetric și foarte alungit | Analogie a ritmului, compresiei și expansiunii într-o acțiune comună; negociere, reciprocitate, armonie, tensiune. |
+| 23 Culoarea dintre noi | Două fluxuri cromatice translucide se intersectează și creează o a treia culoare | Interpenetrare cromatică abstractă, transparență și continuitate; autonomie, influență reciprocă, intimitate, spațiul comun. |
+| 24 Arcul de lumină | Două felinare separate unite optic printr-un arc luminos | Contradicție optică, lumina ca relație între două surse; sprijin, întâlnire, legătură fără fuziune. |
+
+Control editorial: toate patru au 1086 × 1448 px, PNG original, verificate în miniaturi 120 × 160 și 180 × 240 px. Cardul 23 explorează abstracția fără figură umană; 24 folosește simetrie deliberată. Există o asemănare geometrică între arcul luminos (24) și arcul de apă (06), chiar dacă mecanismele și scenele diferă; evităm ulterior arcurile de legătură și paletele recurente portocaliu/albastru. Cardul 21 include contrast de anotimpuri, folosit anterior și la 13 cu altă funcție. Aceste elemente sunt inventariate pentru a limita redundanța. Nicio interpretare nu este obligatorie sau diagnostică. Nu s-au efectuat teste pe dispozitiv fizic sau cu clienți.
+
+Stadiu: 24/60, șase categorii cu câte patru carduri active. Grădinarul rămâne candidat în afara selecției numerotate.
