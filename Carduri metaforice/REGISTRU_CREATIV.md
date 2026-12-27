@@ -82,3 +82,17 @@ Auditul inițial a fost implementat: 01, 09, 11 și 14 au fost înlocuite prin c
 Toate cele 16 imagini active au rezoluția verificată 1086 × 1448 px, PNG original. Au fost inspectate în planșe la 120 × 160 px și 180 × 240 px după revizie. Cele șase noi au paradoxul central vizibil și cromatica mai intensă, cu patină vintage fină; contrastul lor cu imaginile mai temperate rămâne intenționat pentru diversitatea colecției. Nu s-au efectuat teste de utilizare pe tableta HONOR sau evaluare empirică cu clienți. Primele patru categorii sunt finalizate editorial, 16 din 60 de imagini.
 
 Pentru viitor: hibridizarea funcțională, materialele imposibile în obiecte de uz comun și compozițiile de natură moartă în prim-plan au fost acum folosite de mai multe ori. Nu le transforma într-un nou șablon; alternează cu tehnici perceptive, compoziții medii, alte registre emoționale și construcții absurde originale.
+
+
+## Revizia de unitate estetică și compoziție — 27 decembrie 2026
+
+Dan a solicitat refacerea tuturor celor 16 imagini existente înainte de a continua categoria 5. Calibrarea cardului 16 a stabilit reperul vizual: pictură cu patină vintage fină, cromatică limpede și bogată, compoziție cu aer, planuri coerente și absurd cu logică internă. Varianta cu mâna izolată în aer a fost respinsă; varianta cu persoana atingând peretele de jad a fost acceptată ca reper.
+
+- Toate cele 16 carduri au fost recompuse individual, nu prin decupare, zoom sau filtru. Păstrăm titlurile, numerotarea și cele patru directoare existente. Varianta foarte apropiată, precum și cea cu spațiu negativ excesiv, sunt depășite de revizia actuală.
+- Focalizarea rezultă din ierarhia cromatică, relația dintre forme, iluminare, relief, direcție și profunzime; subiectul să aibă loc să respire fără a deveni un punct periferic. Dimensiunea sa este adaptată fiecărei compoziții, nu aplicată mecanic.
+- Absurdul are logică internă: obiectele aparțin aceluiași spațiu, au umbre, materialitate și legături vizuale credibile; evităm componente lipite arbitrar sau anatomie fără suport. Cardul 16 ilustrează această regulă.
+- Cardul 05 diferențiază portalul de oglindă prin trecerea fizică a ierbii peste prag. Cardul 08 abandonează mecanismul separatului din grup; sfera luminoasă traversează un vas și masa. Cardul 07 reprezintă acum un personaj vârstnic într-un interior sobru, nu aceeași femeie ca la 16. Cardurile 06 și 09 au avut decorurile revizuite a doua oară pentru a evita preluarea ornamentală a reperului.
+- Coerența stilistică nu înseamnă aceeași scenografie. În următoarele serii nu reutilizăm reflexiv ferestrele arcuite, vazele florale, lumina aurie laterală sau cadrele de natură moartă; acestea apar deja în mai multe imagini ale primelor patru categorii. Alternăm decorurile, paletele, poziționarea, anotimpurile, mecanismele suprarealiste și tipurile de prezență umană.
+- Control editorial: toate cele 16 PNG au 1086 × 1448 px; am inspectat fiecare imagine și planșele cu 120 × 160 și 180 × 240 px, verificând recognoscibilitatea paradoxului, respirația compoziției și coerența stilistică. Cardurile 04 și 16 păstrează elementele principale perceptibile la scară redusă, chiar dacă detaliile firului și ale gestului se simplifică. Nu s-au efectuat teste pe tableta fizică sau cu clienți; cardurile facilitează explorarea, nu diagnostichează. Categoriile ghidează autorul, nu interpretarea răspunsului clientului.
+
+Stadiu: 16/60; primele patru categorii revizuite, fără imagini noi în categoria 5.
