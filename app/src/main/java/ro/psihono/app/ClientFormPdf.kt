@@ -16,7 +16,7 @@ internal object ClientFormPdf {
     private const val WIDTH = 595
     private const val HEIGHT = 842
     private const val MARGIN = 46
-    private const val TOP = 106
+    private const val TOP = 99
     private const val BOTTOM = 772
 
     fun write(form: ClientFormDraft, output: OutputStream) {
@@ -48,9 +48,9 @@ internal object ClientFormPdf {
             }
 
             fun section(label: String, value: String) {
-                if (y + 60 > BOTTOM) nextPage()
+                if (y + 38 > BOTTOM) nextPage()
                 page.canvas.drawText(label, MARGIN.toFloat(), (y + 12).toFloat(), bold)
-                y += 20
+                y += 18
                 val layout = StaticLayout.Builder.obtain(value, 0, value.length, body, WIDTH - 2 * MARGIN)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build()
                 var line = 0
@@ -62,7 +62,7 @@ internal object ClientFormPdf {
                     page.canvas.withClip(MARGIN, y, WIDTH - MARGIN, y + height) {
                         withTranslation(MARGIN.toFloat(), (y - startY).toFloat()) { layout.draw(this) }
                     }
-                    y += height + 12
+                    y += height + 9
                     line = lastLine + 1
                 }
             }
@@ -82,9 +82,14 @@ internal object ClientFormPdf {
                 }
                 else -> Unit
             }
-            if (y + 85 > BOTTOM) nextPage()
-            section("Semnătura clientului", "__________________________________")
-            section("Semnătura și parafa psihologului", "__________________________________")
+            if (y + 52 > BOTTOM) nextPage()
+            val labelY = (y + 16).toFloat()
+            val lineY = (y + 48).toFloat()
+            val secondColumn = WIDTH / 2f + 12
+            page.canvas.drawText("Semnătura clientului", MARGIN.toFloat(), labelY, bold)
+            page.canvas.drawText("Semnătura și parafa psihologului", secondColumn, labelY, bold)
+            page.canvas.drawLine(MARGIN.toFloat(), lineY, WIDTH / 2f - 12, lineY, body)
+            page.canvas.drawLine(secondColumn, lineY, (WIDTH - MARGIN).toFloat(), lineY, body)
             if (form.kind == ClientFormKind.CONTRACT) {
                 annex = true
                 nextPage()
