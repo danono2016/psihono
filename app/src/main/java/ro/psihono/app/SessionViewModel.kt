@@ -17,7 +17,8 @@ import java.util.UUID
 
 enum class Screen {
     HOME, CABINET, BACKUP, NOTES, NOTE, VISIT, PROGRESS, SLEEP_HISTORY, CATALOG, PREVIEW, CLIENT,
-    ACTIVITIES, WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, PROFESSIONAL_REGISTERS, REVIEW, LOCKED
+    ACTIVITIES, WORKSHEET_LIST, WORKSHEET, GUIDED_INTRO, FOLLOW_UP, SLEEP, REGULATION, RESOURCES, PROFESSIONAL_REGISTERS,
+    CLIENT_FORMS, REVIEW, LOCKED
 }
 
 enum class BackupMode { EXPORT, IMPORT }
@@ -81,6 +82,8 @@ data class SessionState(
     val pendingAttachment: BoyaAttachment? = null,
     val professionalBook: ProfessionalBookKey = ProfessionalBookKey(ProfessionalRegisterKind.ACTS, LocalDate.now().year, 1),
     val professionalExportFormat: ProfessionalPdfFormat? = null,
+    val clientForm: ClientFormDraft? = null,
+    val clientFormExportReady: Boolean = false,
     val busy: Boolean = false,
     val notice: String? = null
 ) {
@@ -96,6 +99,7 @@ class SessionViewModel(
     private val backup: CabinetBackup? = null,
     private val resources: ResourceLibrary? = null,
     private val writeProfessionalPdf: ((Uri, List<ProfessionalEntry>, ProfessionalPdfFormat) -> Unit)? = null,
+    private val writeClientForm: ((Uri, ClientFormDraft) -> Unit)? = null,
     private val readBoya: ((Uri) -> String)? = null
 ) : ViewModel() {
     var state by mutableStateOf(SessionState())
@@ -116,6 +120,80 @@ class SessionViewModel(
     private var importUri: Uri? = null
     private var professionalPdfUri: Uri? = null
     private var professionalPdfRequest: Pair<ProfessionalBookKey, ProfessionalPdfFormat>? = null
+    private var formDraft: ClientFormDraft? = null
+    private var formDocument: Uri? = null
+    private var formPickerPending = false
+
+    fun openClientForms() {
+        val client = state.selectedClient ?: return
+        if (state.screen != Screen.CABINET || state.busy) return
+        val form = ClientFormDraft(client.id, client.name, provider = state.register.formProvider)
+        formDraft = form
+        state = state.copy(screen = Screen.CLIENT_FORMS, clientForm = form, notice = null)
+    }
+
+    fun editClientForm(form: ClientFormDraft) {
+        if (state.screen != Screen.CLIENT_FORMS || state.busy || formPickerPending || form.clientId != state.selectedClientId) return
+        formDraft = form
+        state = state.copy(clientForm = form, notice = null)
+    }
+
+    fun storeFormProvider() {
+        val form = state.clientForm ?: return
+        if (state.screen != Screen.CLIENT_FORMS || state.busy || formPickerPending || form.provider.length > ClientFormDraft.MAX_TEXT) return
+        accessRegister(Screen.CLIENT_FORMS, change = { it.copy(formProvider = form.provider.trim()) }) { register ->
+            state.copy(register = register, busy = false, notice = "Datele cabinetului au fost salvate.")
+        }
+    }
+
+    fun requestClientFormPdf(openPicker: (String) -> Unit) {
+        val form = state.clientForm ?: return
+        if (state.screen != Screen.CLIENT_FORMS || state.busy || formPickerPending || !form.readyToExport()) return
+        formPickerPending = true
+        openPicker("${form.kind.filename}-${form.date}.pdf")
+    }
+
+    fun clientFormDocumentSelected(uri: Uri?) {
+        if (!formPickerPending) return
+        if (uri == null) {
+            discardClientFormExport()
+            return
+        }
+        formDocument = uri
+        state = state.copy(clientFormExportReady = true)
+    }
+
+    fun discardClientFormExport() {
+        formPickerPending = false
+        formDocument = null
+        state = state.copy(clientFormExportReady = false)
+    }
+
+    fun exportClientForm() {
+        val form = state.clientForm ?: return
+        val file = formDocument ?: return
+        val writer = writeClientForm ?: return
+        if (state.screen != Screen.CLIENT_FORMS || state.busy || !form.readyToExport()) return
+        val register = state.register
+        discardClientFormExport()
+        withStorage(Screen.CLIENT_FORMS, operation = {
+            try {
+                writer(file, form)
+            } catch (failure: Exception) {
+                throw ProfessionalPdfFailure(failure)
+            }
+            register
+        }) {
+            state.copy(busy = false, notice = "PDF-ul a fost salvat.")
+        }
+    }
+
+    fun closeClientForms() {
+        if (state.screen != Screen.CLIENT_FORMS || state.busy) return
+        discardClientFormExport()
+        formDraft = null
+        state = state.copy(screen = Screen.CABINET, clientForm = null, notice = null)
+    }
 
     fun openProfessionalRegisters() {
         if (state.screen == Screen.CABINET && !state.busy) {
@@ -827,7 +905,7 @@ class SessionViewModel(
             }
             Screen.CABINET, Screen.BACKUP, Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
             Screen.PREVIEW, Screen.CLIENT, Screen.WORKSHEET, Screen.GUIDED_INTRO, Screen.FOLLOW_UP, Screen.SLEEP,
-            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.REVIEW -> protect(state.screen)
+            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.CLIENT_FORMS, Screen.REVIEW -> protect(state.screen)
             Screen.CATALOG, Screen.WORKSHEET_LIST, Screen.ACTIVITIES -> {
                 if (state.registeredVisit || state.hasActivityDrafts || state.worksheets.isNotEmpty()) protect(state.screen)
             }
@@ -857,6 +935,7 @@ class SessionViewModel(
                     val reopened = draft.takeIf { destination == Screen.NOTE }
                     val saved = register.notes.firstOrNull { it.id == reopened?.id }
                     state.copy(screen = destination, register = register, note = reopened, noteDirty = reopened != null && reopened != saved,
+                        clientForm = formDraft.takeIf { destination == Screen.CLIENT_FORMS },
                         cabinetLocked = false, busy = false, notice = null)
                 }
             } else {
@@ -878,6 +957,8 @@ class SessionViewModel(
         importUri = null
         filmDocument = null
         discardProfessionalPdf()
+        discardClientFormExport()
+        formDraft = null
         state = SessionState()
     }
 
@@ -896,6 +977,7 @@ class SessionViewModel(
             guidedLocked = destination == Screen.GUIDED_INTRO,
             backupMode = state.backupMode.takeUnless { interruptedBackup },
             note = null,
+            clientForm = null,
             pendingAttachment = null,
             selectedAttachment = null,
             resourcesLoaded = false,
@@ -958,7 +1040,7 @@ class SessionViewModel(
         val registerLock = Any()
         val attachmentScreens = setOf(Screen.VISIT, Screen.NOTE)
         val cabinetWithRegister = setOf(Screen.CABINET, Screen.NOTES, Screen.NOTE, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY,
-            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS)
+            Screen.RESOURCES, Screen.PROFESSIONAL_REGISTERS, Screen.CLIENT_FORMS)
         val resourceSources = setOf(Screen.CATALOG, Screen.CLIENT, Screen.WORKSHEET_LIST, Screen.WORKSHEET,
             Screen.GUIDED_INTRO, Screen.SLEEP, Screen.REGULATION, Screen.FOLLOW_UP)
     }

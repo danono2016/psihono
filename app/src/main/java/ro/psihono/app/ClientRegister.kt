@@ -34,7 +34,8 @@ data class Register(
     val notes: List<CabinetNote> = emptyList(),
     val attachments: List<BoyaAttachment> = emptyList(),
     val homework: List<HomeworkAssignment> = emptyList(),
-    val professionalEntries: List<ProfessionalEntry> = emptyList()
+    val professionalEntries: List<ProfessionalEntry> = emptyList(),
+    val formProvider: String = ""
 ) {
     fun history(clientId: String) = sessions.filter { it.clientId == clientId }.sortedByDescending { it.startedAt }
 
@@ -44,7 +45,12 @@ data class Register(
         mergeRows(notes, restored.notes, CabinetNote::id),
         mergeRows(attachments, restored.attachments, BoyaAttachment::id),
         mergeRows(homework, restored.homework, HomeworkAssignment::id),
-        mergeProfessionalEntries(professionalEntries, restored.professionalEntries)
+        mergeProfessionalEntries(professionalEntries, restored.professionalEntries),
+        when {
+            formProvider.isBlank() -> restored.formProvider
+            restored.formProvider.isBlank() || restored.formProvider == formProvider -> formProvider
+            else -> throw BackupConflict()
+        }
     ).also { if (!it.hasValidProfessionalLinks() || !it.hasValidAttachmentLinks()) throw BackupConflict() }
 
     fun hasValidProfessionalLinks(): Boolean {
@@ -156,6 +162,7 @@ internal object RegisterCodec {
     fun decode(plain: ByteArray): Register = fromJson(JSONObject(plain.decodeToString(throwOnInvalidSequence = true)))
 
     private fun toJson(register: Register) = JSONObject().apply {
+        if (register.formProvider.isNotBlank()) put("formProvider", register.formProvider)
         put("clients", JSONArray().apply {
             register.clients.forEach { client -> put(JSONObject().put("id", client.id).put("name", client.name)) }
         })
@@ -362,7 +369,9 @@ internal object RegisterCodec {
             )
         }
         require(professionalEntries.validProfessionalEntries())
-        return Register(people, appointments, savedNotes, savedAttachments, savedHomework, professionalEntries).also { register ->
+        val formProvider = json.optString("formProvider")
+        require(formProvider.length <= ClientFormDraft.MAX_TEXT)
+        return Register(people, appointments, savedNotes, savedAttachments, savedHomework, professionalEntries, formProvider).also { register ->
             require(register.hasValidProfessionalLinks())
             require(register.hasValidAttachmentLinks())
             appointments.forEach { session ->

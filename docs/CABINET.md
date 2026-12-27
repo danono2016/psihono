@@ -64,3 +64,12 @@ Backupul din `0.1.0-alpha14` include pozițiile, rectificările și legăturile 
 Dintr-o ședință salvată, alege **Pregătește act pentru ședință**, apoi cartea și **Adaugă act pentru ședință**. Formularul preia numele beneficiarului. Data și ora actului se verifică în câmpurile de înregistrare, separat de data ședinței afișată în antet. Completează rubricile profesionale și apasă **Salvează poziția**. Poți deschide ulterior cartea din ședință și ședința din poziția afișată în registrul general. Asocierea este disponibilă în Cabinet și în backupul criptat.
 
 Înainte de utilizare profesională rămân de verificat aplicarea rectificărilor la evidența pe hârtie, formatul cărții tipărite și formalitățile de semnare și arhivare aplicabile formei de practică.
+
+## Formulare pentru client
+
+1. În **Cabinet**, salvează clientul, deschide fișa și apasă **Formulare client**.
+2. Alege contractul, consimțământul pentru servicii, acordul pentru înregistrare ori informarea GDPR. Formularul preia numele din fișă. Poți salva datele cabinetului o singură dată pentru completarea formularelor viitoare. Profilul cabinetului se păstrează în registrul și backupul criptate.
+3. Completează rubricile documentului. În acordul de înregistrare poți consemna separat permisiunea pentru înregistrare și pentru transcriere.
+4. Apasă **Alege destinația PDF**. După revenire și deblocare, apasă **Salvează formularul PDF**, apoi deschide fișierul pentru tipărire. Protejează separat PDF-ul, deoarece poate fi citit fără cheia Cabinetului.
+
+Formularele sunt modele editabile pentru clienți adulți. Verifică textul și datele înainte de semnare. Contractul are și o legătură către [modelul din anexa nr. 2 la Hotărârea Colegiului nr. 1/2006](https://legis.medleg.ro/legislatie/2006-hotarare-cpr-1#:~:text=CONTRACT%20DE%20PREST%C4%82RI%20SERVICII%20PSIHOLOGICE).

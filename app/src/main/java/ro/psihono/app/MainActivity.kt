@@ -22,6 +22,9 @@ class MainActivity : ComponentActivity() {
                 SessionViewModel(ClientRegister(context), CabinetBackup(resolver), ResourceLibrary(context),
                     writeProfessionalPdf = { uri, rows, format ->
                         checkNotNull(resolver.openOutputStream(uri, "wt")).use { ProfessionalRegisterPdf.write(rows, it, format) }
+                    },
+                    writeClientForm = { uri, form ->
+                        checkNotNull(resolver.openOutputStream(uri, "wt")).use { ClientFormPdf.write(form, it) }
                     }) { uri ->
                     checkNotNull(resolver.openInputStream(uri)).use(BoyaTranscript::read)
                 }
@@ -54,6 +57,9 @@ class MainActivity : ComponentActivity() {
     private val createProfessionalPdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         session.professionalPdfDocumentSelected(uri)
     }
+    private val createClientFormPdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        session.clientFormDocumentSelected(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +67,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup, ::chooseBoya,
-                { createProfessionalPdf.launch(it) }) {
+                { createProfessionalPdf.launch(it) }, { createClientFormPdf.launch(it) }) {
                 openFilmCatalog.launch(arrayOf("*/*"))
             }
         }

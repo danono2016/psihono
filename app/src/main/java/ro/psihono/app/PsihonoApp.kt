@@ -62,6 +62,7 @@ fun PsihonoApp(
     chooseBackup: (BackupMode) -> Unit,
     chooseBoya: (BoyaKind) -> Unit,
     chooseProfessionalPdf: (String) -> Unit,
+    chooseClientFormPdf: (String) -> Unit,
     chooseFilmCatalog: () -> Unit
 ) {
     val state = session.state
@@ -81,6 +82,7 @@ fun PsihonoApp(
                 else -> session.endSession()
             }
             Screen.BACKUP -> session.returnFromBackup()
+            Screen.CLIENT_FORMS -> session.closeClientForms()
             Screen.NOTE -> session.saveNote(close = true)
             Screen.NOTES, Screen.VISIT, Screen.PROGRESS, Screen.SLEEP_HISTORY, Screen.PROFESSIONAL_REGISTERS -> session.returnToCabinet()
             Screen.LOCKED -> if (state.guidedLocked) session.cancelGuidedWorksheet()
@@ -106,6 +108,7 @@ fun PsihonoApp(
                                     Screen.HOME -> Home(session)
                                     Screen.CABINET -> Cabinet(state, session)
                                     Screen.PROFESSIONAL_REGISTERS -> ProfessionalRegisters(state, session, chooseProfessionalPdf)
+                                    Screen.CLIENT_FORMS -> ClientFormsPanel(state, session, chooseClientFormPdf)
                                     Screen.BACKUP -> BackupPanel(state, session, chooseBackup)
                                     Screen.NOTES -> NotesPanel(state, session, chooseBoya)
                                     Screen.NOTE -> NoteEditor(state, session, chooseBoya)

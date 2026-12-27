@@ -1,0 +1,94 @@
+package ro.psihono.app
+
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
+import java.io.OutputStream
+import java.time.LocalDate
+
+internal object ClientFormPdf {
+    private const val WIDTH = 595
+    private const val HEIGHT = 842
+    private const val MARGIN = 46
+    private const val TOP = 106
+    private const val BOTTOM = 772
+
+    fun write(form: ClientFormDraft, output: OutputStream) {
+        require(form.readyToExport())
+        val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = Color.BLACK }
+        val bold = TextPaint(body).apply { typeface = Typeface.DEFAULT_BOLD }
+        val title = TextPaint(bold).apply { textSize = 16f }
+        val document = PdfDocument()
+        try {
+            var number = 0
+            fun start() = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, ++number).create()).also {
+                it.canvas.drawText(form.kind.title, MARGIN.toFloat(), 51f, title)
+                it.canvas.drawText("Model de lucru · De verificat înainte de semnare", MARGIN.toFloat(), 75f, body)
+            }
+            var page = start()
+            var y = TOP
+
+            fun finish() {
+                page.canvas.drawText("Pagina $number", MARGIN.toFloat(), 807f, body)
+                document.finishPage(page)
+            }
+
+            fun nextPage() {
+                finish()
+                page = start()
+                y = TOP
+            }
+
+            fun section(label: String, value: String) {
+                if (y + 60 > BOTTOM) nextPage()
+                page.canvas.drawText(label, MARGIN.toFloat(), (y + 12).toFloat(), bold)
+                y += 20
+                val layout = StaticLayout.Builder.obtain(value, 0, value.length, body, WIDTH - 2 * MARGIN)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build()
+                var line = 0
+                while (line < layout.lineCount) {
+                    if (y + layout.getLineBottom(line) - layout.getLineTop(line) > BOTTOM) nextPage()
+                    val startY = layout.getLineTop(line)
+                    val lastLine = (line until layout.lineCount).last { y + layout.getLineBottom(it) - startY <= BOTTOM }
+                    val height = layout.getLineBottom(lastLine) - startY
+                    page.canvas.withClip(MARGIN, y, WIDTH - MARGIN, y + height) {
+                        withTranslation(MARGIN.toFloat(), (y - startY).toFloat()) { layout.draw(this) }
+                    }
+                    y += height + 12
+                    line = lastLine + 1
+                }
+            }
+
+            section("Cabinet și psiholog", form.provider.trim())
+            section("Client", form.clientName)
+            section("Dată", romanianDate.format(LocalDate.parse(form.date)))
+            form.kind.fields.zip(form.values).forEach { (field, value) ->
+                if (value.isNotBlank()) section(field.label, value.trim())
+            }
+            form.kind.declaration?.let { section("Confirmare", it) }
+            when (form.kind) {
+                ClientFormKind.RECORDING -> {
+                    section("Înregistrare audio", "[ ] Permit înregistrarea.    [ ] Refuz înregistrarea.")
+                    section("Transcriere, în condițiile descrise", "[ ] Permit transcrierea.    [ ] Refuz transcrierea.")
+                }
+                ClientFormKind.SERVICES -> section("Alegerea clientului", "[ ] Sunt de acord.    [ ] Nu sunt de acord.")
+                else -> Unit
+            }
+            if (y + 85 > BOTTOM) nextPage()
+            section("Semnătura clientului", "__________________________________")
+            if (form.kind != ClientFormKind.PRIVACY) {
+                section("Semnătura și parafa psihologului", "__________________________________")
+            }
+            finish()
+            document.writeTo(output)
+        } finally {
+            document.close()
+        }
+    }
+}

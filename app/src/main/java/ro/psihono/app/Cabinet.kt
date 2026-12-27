@@ -57,6 +57,7 @@ internal fun Cabinet(state: SessionState, session: SessionViewModel) {
     if (selected != null) {
         ContentCard {
             Heading(selected.name)
+            Action("Formulare client", session::openClientForms, outlined = true, enabled = !state.busy)
             Action("Pregătește ședința", session::prepareRegisteredVisit, enabled = !state.busy)
             Action("Evoluție", session::openProgress, outlined = true, enabled = !state.busy)
             Heading("Istoricul ședințelor")
