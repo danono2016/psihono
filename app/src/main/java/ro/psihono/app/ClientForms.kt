@@ -2,9 +2,6 @@ package ro.psihono.app
 
 import java.time.LocalDate
 
-internal const val OFFICIAL_CONTRACT_MODEL =
-    "https://legis.medleg.ro/legislatie/2006-hotarare-cpr-1#:~:text=CONTRACT%20DE%20PREST%C4%82RI%20SERVICII%20PSIHOLOGICE"
-
 enum class ClientFormKind(val title: String, val filename: String, val fields: List<Field>, val declaration: String? = null) {
     CONTRACT("Contract de prestări servicii psihologice", "Contract", listOf(
         Field("Număr de contract"),

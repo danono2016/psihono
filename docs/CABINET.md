@@ -72,4 +72,4 @@ Dintr-o ședință salvată, alege **Pregătește act pentru ședință**, apoi 
 3. Completează rubricile documentului. În acordul de înregistrare poți consemna separat permisiunea pentru înregistrare și pentru transcriere.
 4. Apasă **Alege destinația PDF**. După revenire și deblocare, apasă **Salvează formularul PDF**, apoi deschide fișierul pentru tipărire. Protejează separat PDF-ul, deoarece poate fi citit fără cheia Cabinetului.
 
-Formularele sunt modele editabile pentru clienți adulți. Verifică textul și datele înainte de semnare. Contractul are și o legătură către [modelul din anexa nr. 2 la Hotărârea Colegiului nr. 1/2006](https://legis.medleg.ro/legislatie/2006-hotarare-cpr-1#:~:text=CONTRACT%20DE%20PREST%C4%82RI%20SERVICII%20PSIHOLOGICE).
+Formularele sunt modele editabile pentru clienți adulți. Verifică textul și datele înainte de semnare. [Modelul de referință din anexa nr. 2 la Hotărârea Colegiului nr. 1/2006](https://legis.medleg.ro/legislatie/2006-hotarare-cpr-1#:~:text=CONTRACT%20DE%20PREST%C4%82RI%20SERVICII%20PSIHOLOGICE)

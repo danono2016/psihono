@@ -5,12 +5,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 
 @Composable
 internal fun ClientFormsPanel(state: SessionState, session: SessionViewModel, choosePdf: (String) -> Unit) {
     val form = state.clientForm ?: return
-    val uriHandler = LocalUriHandler.current
     PageTitle("Formulare client", form.clientName)
     state.notice?.let { Text(it) }
     if (state.busy) Text("Se lucrează…")
@@ -29,10 +27,6 @@ internal fun ClientFormsPanel(state: SessionState, session: SessionViewModel, ch
         ClientFormKind.entries.forEach { kind ->
             Action(kind.title, { session.editClientForm(form.copy(kind = kind)) },
                 outlined = kind != form.kind, enabled = editable)
-        }
-        if (form.kind == ClientFormKind.CONTRACT) {
-            Action("Deschide modelul Colegiului · Anexa nr. 2", { uriHandler.openUri(OFFICIAL_CONTRACT_MODEL) },
-                outlined = true, enabled = editable)
         }
     }
     ContentCard {
