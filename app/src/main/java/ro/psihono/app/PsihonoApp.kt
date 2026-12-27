@@ -50,7 +50,8 @@ fun PsihonoApp(
     chooseBackup: (BackupMode) -> Unit,
     chooseBoya: (BoyaKind) -> Unit,
     chooseProfessionalPdf: (String) -> Unit,
-    chooseClientFormPdf: (String) -> Unit
+    chooseClientFormPdf: (String) -> Unit,
+    exitApp: () -> Unit
 ) {
     val state = session.state
     BackHandler(enabled = state.screen != Screen.HOME) {
@@ -92,7 +93,7 @@ fun PsihonoApp(
                                 verticalArrangement = Arrangement.spacedBy(24.dp)
                             ) {
                                 when (state.screen) {
-                                    Screen.HOME -> Home(session, threeColumns)
+                                    Screen.HOME -> Home(session, threeColumns, exitApp)
                                     Screen.CABINET -> Cabinet(state, session)
                                     Screen.PROFESSIONAL_REGISTERS -> ProfessionalRegisters(state, session, chooseProfessionalPdf)
                                     Screen.CLIENT_FORMS -> ClientFormsPanel(state, session, chooseClientFormPdf)
@@ -142,7 +143,7 @@ fun PsihonoApp(
 }
 
 @Composable
-private fun Home(session: SessionViewModel, wide: Boolean) {
+private fun Home(session: SessionViewModel, wide: Boolean, exitApp: () -> Unit) {
     StudioHeader(stringResource(R.string.app_name), "Instrumentar psihoterapeutic")
     val modules: @Composable (Modifier) -> Unit = { tile ->
         StudioTile("Cabinet", StudioGlyph.Folder, session::openCabinet, tile,
@@ -157,6 +158,7 @@ private fun Home(session: SessionViewModel, wide: Boolean) {
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { modules(Modifier.fillMaxWidth()) }
     }
+    Action(stringResource(R.string.exit_app), exitApp, outlined = true)
 }
 
 @Composable

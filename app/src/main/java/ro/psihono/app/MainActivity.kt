@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             PsihonoApp(session, keyguard.isDeviceSecure, ::requestDeviceCredential, ::chooseBackup, ::chooseBoya,
-                { createProfessionalPdf.launch(it) }, { createClientFormPdf.launch(it) })
+                { createProfessionalPdf.launch(it) }, { createClientFormPdf.launch(it) }, ::finish)
         }
     }
 
