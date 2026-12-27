@@ -96,3 +96,25 @@ Dan a solicitat refacerea tuturor celor 16 imagini existente înainte de a conti
 - Control editorial: toate cele 16 PNG au 1086 × 1448 px; am inspectat fiecare imagine și planșele cu 120 × 160 și 180 × 240 px, verificând recognoscibilitatea paradoxului, respirația compoziției și coerența stilistică. Cardurile 04 și 16 păstrează elementele principale perceptibile la scară redusă, chiar dacă detaliile firului și ale gestului se simplifică. Nu s-au efectuat teste pe tableta fizică sau cu clienți; cardurile facilitează explorarea, nu diagnostichează. Categoriile ghidează autorul, nu interpretarea răspunsului clientului.
 
 Stadiu: 16/60; primele patru categorii revizuite, fără imagini noi în categoria 5.
+
+
+## Repertoriu de inspirație artistică — 27 decembrie 2026
+
+La solicitarea lui Dan, extindem studiul dincolo de câteva simboluri și procedee familiare. Nu reproducem lucrări sau compoziții identificabile; extragem mecanisme vizuale, apoi le recombinăm în scene originale. Unitatea colecției rămâne picturală și cromatică, cu patină vintage, respirație compozițională și absurd coerent.
+
+| Referință | Mecanism de studiat | Sursă |
+|---|---|---|
+| Salvador Dalí | Perspectiva onirică, ambiguitatea reprezentării, deformarea materiei | [MoMA](https://www.moma.org/collection/works/80021) |
+| Giorgio de Chirico | Spațiu metafizic, umbre și perspective tensionate | [MoMA](https://www.moma.org/artists/1106-giorgio-de-chirico) |
+| René Magritte | Straniu în obiectul familiar, contradicție semantică | [MoMA](https://www.moma.org/artists/3692-rene-magritte) |
+| Max Ernst | Asocieri între universuri aparent incompatibile, imagini enigmatice | [MoMA](https://www.moma.org/calendar/exhibitions/390) |
+| Leonora Carrington | Metamorfoze, imaginar mitologic, ființe hibride | [MoMA](https://www.moma.org/artists/993-leonora-carrington) |
+| Dorothea Tanning | Straniul domestic, limite permeabile între corp și spațiu | [Biennale Arte](https://www.labiennale.org/en/art/2022/witchs-cradle/dorothea-tanning) |
+| Yves Tanguy | Forme biomorfe ambigue, spațiu și abstracție | [MoMA](https://www.moma.org/collection/works/95086) |
+| Chema Madoz | Poezia obiectelor, analogie formală, alterarea funcției | [Reina Sofía](https://www.museoreinasofia.es/en/exhibition/madoz-objetos-1990-1999/) |
+| Erik Johansson | Continuitate anatomică, optică și spațială a imposibilului | [Nobel Peace Center](https://www.nobelpeacecenter.org/en/erik-johansson) |
+| Sandy Skoglund | Relații dintre obiecte, figuri, spațiu și cromatică în scene construite | [Akron Art Museum](https://akronartmuseum.org/collection/?artist=719) |
+
+Reguli de aplicare: inventariem procedeele utilizate înaintea fiecărei serii, selectăm mecanisme diferite, alternăm scene figurative, semiabstracte și obiectuale. Verificăm simultan valoarea plastică, lizibilitatea în miniatură, relațiile organice dintre elemente și deschiderea către interpretări multiple. Culoarea nu este un cod diagnostic. Noile referințe nu schimbă automat imaginile deja acceptate.
+
+Cardul 07 cu bărbatul în fața oglinzii este confirmat de Dan; versiunea cu femeia rămâne exclusă. Concept suplimentar aprobat vizual: grădinarul care taie umbra unui copac, după corecția transparenței umbrei. Este candidat pentru integrare, fără a înlocui unilateral alt card din cele 16 active.
