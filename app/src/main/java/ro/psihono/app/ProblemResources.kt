@@ -32,17 +32,33 @@ enum class ProblemClass(val label: String, val toolLabels: List<String>) {
 }
 
 enum class FilmTool(val label: String) {
-    EMOTIONS("Emoții"), COGNITIONS("Cogniții"), VALUES("Valori personale"), TRAUMA("Traumă"),
+    EMOTIONS("Emoții"), COGNITIONS("Cogniții"), VALUES("Valori personale"), TRAUMA(WorksheetKind.TRAUMA_RESOURCES.label),
     REGULATION("Reglare emoțională"), SLEEP("Somn"), METAPHORS("Carduri metaforice"), BOARD("Tablă terapeutică"),
     GENOGRAM("Genograme"), RELATIONSHIPS("Relații și cuplu"), GRIEF("Doliu"), WORKSHEETS("Fișe terapeutice"),
-    EVOLUTION("Evoluție"), ACTIVATION("Activare comportamentală"), PROBLEM_SOLVING("Rezolvarea de probleme")
+    EVOLUTION("Evoluție"), ACTIVATION("Activare comportamentală"), PROBLEM_SOLVING("Rezolvarea de probleme"),
+    OCD_CYCLE(WorksheetKind.OCD_CYCLE.label), ADDICTION_SUPPORT(WorksheetKind.ADDICTION_SUPPORT.label),
+    BODY_CARE(WorksheetKind.BODY_CARE.label), FAMILY_RULES(WorksheetKind.FAMILY_RULES.label),
+    PERFECTIONISM(WorksheetKind.PERFECTIONISM.label), PARTICIPATION(WorksheetKind.PARTICIPATION.label),
+    NEEDS_PULSE(WorksheetKind.NEEDS_PULSE.label)
+}
+
+internal enum class FilmMatch(val label: String) {
+    DIRECT("Potrivire directă"), SECONDARY("Asociere secundară"), THEMATIC("Asociere după temă")
 }
 
 data class FilmResource(
     val id: Int, val title: String, val problem: ProblemClass, val secondary: String, val duration: String,
     val intensity: String, val usage: String, val prompt: String, val cautions: String, val language: String,
     val preview: String, val source: String, val tools: Map<FilmTool, Boolean>
-)
+) {
+    internal fun match(tool: FilmTool) = when {
+        tools[tool] == true -> FilmMatch.DIRECT
+        tool in tools -> FilmMatch.SECONDARY
+        tool.label in problem.toolLabels -> FilmMatch.THEMATIC
+        tool == FilmTool.NEEDS_PULSE && problem in setOf(ProblemClass.COUPLE, ProblemClass.MEANING) -> FilmMatch.THEMATIC
+        else -> null
+    }
+}
 
 data class HomeworkTemplate(val id: String, val problem: ProblemClass, val title: String, val instruction: String)
 

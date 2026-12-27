@@ -816,7 +816,7 @@ class SessionViewModel(
                 val templates = withContext(Dispatchers.IO) { runCatching { library.homework() }.getOrDefault(emptyList()) }
                 if (request != accessGeneration) return@launch
                 state = state.copy(homeworkTemplates = templates, resourcesLoaded = true, busy = false,
-                    notice = "Catalogul nu a putut fi citit. Alege fișierul JSON pregătit pentru Psiho Studio.")
+                    notice = "Lista de filme nu a putut fi citită. Selectează un catalog pregătit pentru Psiho Studio.")
             }
         }
     }
