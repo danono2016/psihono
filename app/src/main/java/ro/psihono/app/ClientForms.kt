@@ -8,16 +8,8 @@ enum class ClientFormKind(val title: String, val filename: String, val fields: L
         Field("Domiciliul beneficiarului"),
         Field("CNP", false),
         Field("Act de identitate, seria și numărul", false),
-        Field("Obiectul contractului"),
         Field("Tarif în lei pentru o ședință de 50 de minute", hint = "Introdu doar suma în lei.")
     ), "Beneficiarul confirmă că a primit explicații despre serviciu, beneficii, riscuri, alternative și limitele confidențialității, a putut pune întrebări și își dă acordul pentru serviciul descris."),
-    SERVICES("Consimțământ informat pentru servicii", "Consimtamant-servicii", listOf(
-        Field("Scopul, natura și modul de desfășurare al serviciului"),
-        Field("Responsabilitățile părților, durata, frecvența și costurile"),
-        Field("Beneficii posibile, riscuri și alternative"),
-        Field("Confidențialitatea, limitele ei și prelucrarea datelor"),
-        Field("Valabilitatea acordului și cum poate fi retras")
-    ), "Am avut ocazia să pun întrebări. Mi s-a explicat că pot cere o a doua opinie, pot refuza sau pot opri serviciul, în condițiile comunicate. Aleg dacă îmi dau acordul pentru serviciul descris."),
     RECORDING("Permisiune pentru înregistrare audio", "Permisiune-inregistrare", listOf(
         Field("Ședința sau intervalul acoperit"),
         Field("Scopul exact al înregistrării"),
@@ -25,18 +17,11 @@ enum class ClientFormKind(val title: String, val filename: String, val fields: L
         Field("Cum se face transcrierea și cine are acces la ea",
             hint = "Precizează dacă se folosește un furnizor extern, inclusiv BOYA dacă e cazul."),
         Field("Perioadele de păstrare și cum pot cere oprirea înregistrării sau retrage permisiunea")
-    ), "Discutăm și consemnăm separat dacă se permite înregistrarea și dacă se permite transcrierea. Alegerile se bifează înainte de operațiunea respectivă."),
-    PRIVACY("Notă de informare privind datele", "Informare-date", listOf(
-        Field("Versiunea informării și datele de contact ale operatorului"),
-        Field("Datele prelucrate, scopurile și temeiurile aplicabile"),
-        Field("Destinatarii și eventualele transferuri"),
-        Field("Termenele de păstrare sau criteriile folosite"),
-        Field("Drepturile persoanei, inclusiv cum le poate exercita și unde poate depune o plângere"),
-        Field("Datele obligatorii, consecințele nefurnizării și alte informații aplicabile")
-    ), "Semnătura de primire consemnează comunicarea informării.");
+    ), "Discutăm și consemnăm separat dacă se permite înregistrarea și dacă se permite transcrierea. Alegerile se bifează înainte de operațiunea respectivă.");
 
     val fixedClauses: List<Pair<String, String>>
         get() = if (this == CONTRACT) listOf(
+            "Obiectul contractului" to "Psihoterapie.",
             "Plată" to "Plata se face după fiecare ședință efectuată, exclusiv cu cardul, prin POS.",
             "Programări și încetarea colaborării" to (
                 "Contractul se încheie pe durată nedeterminată. Ședințele se stabilesc de comun acord, " +
@@ -49,12 +34,40 @@ enum class ClientFormKind(val title: String, val filename: String, val fields: L
                 ),
             "Confidențialitate" to (
                 "Psihologul respectă secretul profesional în limitele legii. Beneficiarul primește informarea " +
-                    "privind datele personale. Orice înregistrare audio necesită permisiune separată, obținută în prealabil."
+                    "privind datele personale în anexa la contract. Orice înregistrare audio necesită permisiune separată, obținută în prealabil."
                 )
         ) else emptyList()
 
     data class Field(val label: String, val required: Boolean = true, val hint: String? = null)
 }
+
+internal const val PRIVACY_ANNEX_TITLE = "Anexă la contract · Informare privind datele"
+
+internal val privacyAnnexSections = listOf(
+    "Ce date folosim și de ce" to (
+        "Cabinetul folosește datele de identificare și de contact, programările, documentele de plată și " +
+            "informațiile relevante pentru serviciul psihologic. Datele necesare contractului, prestării serviciului și " +
+            "îndeplinirii obligațiilor legale sunt prelucrate în temeiul art. 6 alin. (1) lit. b) și c) din GDPR. " +
+            "Datele privind sănătatea, când sunt necesare serviciului de îngrijire, sunt prelucrate sub secret profesional " +
+            "potrivit art. 9 alin. (2) lit. h) și alin. (3). Fără datele necesare, contractul sau serviciul poate să nu poată fi realizat."
+        ),
+    "Înregistrare, acces și păstrare" to (
+        "Înregistrarea și transcrierea sunt opționale și au fiecare nevoie de acord explicit, potrivit art. 6 alin. (1) " +
+            "lit. a) și art. 9 alin. (2) lit. a) din GDPR. Fișierele audio și transcrierile se păstrează local, pe tabletă " +
+            "sau pe un stick USB dedicat și criptat, fără servicii cloud. Cabinetul păstrează datele profesionale sub " +
+            "secret profesional și le divulgă numai în cazurile impuse de lege."
+        ),
+    "Cât timp păstrăm datele" to (
+        "Documentația profesională se păstrează potrivit normelor profesiei. Probele, rezultatele, însemnările și " +
+            "înregistrările profesionale se păstrează cel puțin 10 ani de la încheierea relației profesionale, " +
+            "dacă legea nu impune mai mult. Documentele financiar-contabile se păstrează potrivit termenelor legale aplicabile."
+        ),
+    "Drepturile tale" to (
+        "Te poți adresa cabinetului folosind datele din contract. Poți cere acces, rectificare, ștergere, restricționare, " +
+            "portabilitate sau te poți opune prelucrării, în condițiile GDPR. Poți retrage oricând acordul pentru înregistrare " +
+            "sau transcriere. Retragerea nu afectează prelucrarea legală anterioară. Poți depune o plângere la ANSPDCP (dataprotection.ro)."
+        )
+)
 
 data class ClientFormDraft(
     val clientId: String,

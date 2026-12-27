@@ -68,7 +68,7 @@ Dintr-o ședință salvată, alege **Pregătește act pentru ședință**, apoi 
 ## Formulare pentru client
 
 1. În **Cabinet**, salvează clientul, deschide fișa și apasă **Formulare client**.
-2. Alege contractul, consimțământul pentru servicii, acordul pentru înregistrare ori informarea GDPR. Formularul preia numele din fișă. Poți salva datele cabinetului o singură dată pentru completarea formularelor viitoare. Profilul cabinetului se păstrează în registrul și backupul criptate.
+2. Alege contractul de psihoterapie sau acordul pentru înregistrare. Contractul include consimțământul pentru psihoterapie și anexa fixă de informare privind datele. Formularul preia numele din fișă. Poți salva datele cabinetului o singură dată pentru completarea formularelor viitoare. Profilul cabinetului se păstrează în registrul și backupul criptate.
 3. Completează rubricile documentului. În acordul de înregistrare poți consemna separat permisiunea pentru înregistrare și pentru transcriere.
 4. Apasă **Alege destinația PDF**. După revenire și deblocare, apasă **Salvează formularul PDF**, apoi deschide fișierul pentru tipărire. Protejează separat PDF-ul, deoarece poate fi citit fără cheia Cabinetului.
 

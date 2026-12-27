@@ -27,9 +27,11 @@ internal object ClientFormPdf {
         val document = PdfDocument()
         try {
             var number = 0
+            var annex = false
             fun start() = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, ++number).create()).also {
-                it.canvas.drawText(form.kind.title, MARGIN.toFloat(), 51f, title)
-                it.canvas.drawText("Model de lucru · De verificat înainte de semnare", MARGIN.toFloat(), 75f, body)
+                it.canvas.drawText(if (annex) PRIVACY_ANNEX_TITLE else form.kind.title, MARGIN.toFloat(), 51f, title)
+                val subtitle = if (annex) "Informare furnizată potrivit art. 13 din GDPR" else "Model de lucru · De verificat înainte de semnare"
+                it.canvas.drawText(subtitle, MARGIN.toFloat(), 75f, body)
             }
             var page = start()
             var y = TOP
@@ -78,13 +80,16 @@ internal object ClientFormPdf {
                     section("Înregistrare audio", "[ ] Permit înregistrarea.    [ ] Refuz înregistrarea.")
                     section("Transcriere, în condițiile descrise", "[ ] Permit transcrierea.    [ ] Refuz transcrierea.")
                 }
-                ClientFormKind.SERVICES -> section("Alegerea clientului", "[ ] Sunt de acord.    [ ] Nu sunt de acord.")
                 else -> Unit
             }
             if (y + 85 > BOTTOM) nextPage()
             section("Semnătura clientului", "__________________________________")
-            if (form.kind != ClientFormKind.PRIVACY) {
-                section("Semnătura și parafa psihologului", "__________________________________")
+            section("Semnătura și parafa psihologului", "__________________________________")
+            if (form.kind == ClientFormKind.CONTRACT) {
+                annex = true
+                nextPage()
+                section("Operatorul de date", "Cabinetul identificat în contract. Pentru solicitări poți folosi adresa cabinetului din contract.")
+                privacyAnnexSections.forEach { (label, clause) -> section(label, clause) }
             }
             finish()
             document.writeTo(output)
