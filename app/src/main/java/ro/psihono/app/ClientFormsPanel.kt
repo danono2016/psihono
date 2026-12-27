@@ -38,7 +38,7 @@ internal fun ClientFormsPanel(state: SessionState, session: SessionViewModel, ch
     ContentCard {
         Heading("Date comune")
         FormText(form.provider, { session.editClientForm(form.copy(provider = it)) },
-            "Cabinet și psiholog", editable, hint = "Include denumirea, sediul, CIF-ul și codul profesional, după caz.")
+            "Cabinet și psiholog", editable, hint = "Pentru contract, include denumirea, sediul, CIF-ul, codul personal, codul cabinetului din Registrul unic CPR (partea a II-a) și contul bancar.")
         if (form.provider.trim() != state.register.formProvider) {
             Action("Salvează datele cabinetului pentru alte formulare", session::storeFormProvider,
                 outlined = true, enabled = editable)
@@ -53,6 +53,10 @@ internal fun ClientFormsPanel(state: SessionState, session: SessionViewModel, ch
         form.kind.fields.forEachIndexed { index, field ->
             FormText(form.values[index], { session.editClientForm(form.withValue(index, it)) },
                 field.label + if (field.required) " *" else "", editable, field.hint)
+        }
+        form.kind.fixedClauses.forEach { (label, clause) ->
+            Heading(label)
+            Text(clause)
         }
         Action("Alege destinația PDF", { session.requestClientFormPdf(choosePdf) },
             enabled = editable && form.readyToExport())

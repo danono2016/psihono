@@ -71,6 +71,7 @@ internal object ClientFormPdf {
             form.kind.fields.zip(form.values).forEach { (field, value) ->
                 if (value.isNotBlank()) section(field.label, value.trim())
             }
+            form.kind.fixedClauses.forEach { (label, clause) -> section(label, clause) }
             form.kind.declaration?.let { section("Confirmare", it) }
             when (form.kind) {
                 ClientFormKind.RECORDING -> {
